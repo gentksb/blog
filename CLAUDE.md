@@ -28,7 +28,7 @@ Reactは `src/components/jsx/share.tsx` と `StickyToc.tsx` の2つだけ。他�
 
 記事本文で `<PositiveBox>` / `<NegativeBox>` をJSXとして書くことはしない。ディレクティブを追加するときは `DIRECTIVES` へ1エントリ足し、レンダリング用の `.astro` を作って両方の `components` マップへ渡す。マップへの追加を忘れるとビルドが `Expected component ... to be defined` で落ちる。`test/unit/contentLint.test.ts` が記事の `:::` 名を `DIRECTIVES` と突き合わせ、`test/domain/postToMarkdown.test.ts` が全エントリのMarkdown変換を検証する。
 
-MDXから `server:defer` 付きのAstroコンポーネントを直接使えないため、`LinkCard.astro` / `Amzn.astro` はラッパーで、KVと外部APIにアクセスする実体は `LinkCardServer.astro` / `AmznServer.astro`。PAAPIデータはKVに24時間TTLでキャッシュ。
+MDXから `server:defer` 付きのAstroコンポーネントを直接使えないため、`LinkCard.astro` / `Amzn.astro` はラッパーで、KVと外部APIにアクセスする実体は `LinkCardServer.astro` / `AmznServer.astro`。PAAPIデータはKVに12〜24時間のランダムなTTLでキャッシュする（同じ記事のカードが同時に失効してCreators APIの秒間上限を超えないようにするため）。
 
 ### Cloudflare Workers
 

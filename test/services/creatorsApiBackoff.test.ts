@@ -1,6 +1,9 @@
 import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import { getAmazonProductInfo } from "../../src/server/services/getAmazonProductInfo"
+import {
+  CreatorsApiThrottleError,
+  getAmazonProductInfo
+} from "../../src/server/services/getAmazonProductInfo"
 
 const config = {
   credentialId: "dummy-id",
@@ -85,9 +88,12 @@ describe("getAmazonProductInfo の再試行", () => {
       .mockImplementation(async () => throttleResponse())
     vi.stubGlobal("fetch", fetchMock)
 
-    await expect(getAmazonProductInfo("B000000000", config)).rejects.toThrow(
+    const result = getAmazonProductInfo("B000000000", config)
+    await expect(result).rejects.toThrow(
       /^Creators API error: 429 .*\(retries: 2\)$/
     )
+    // 通知を抑えられるよう秒間上限による失敗を他の失敗と区別する
+    await expect(result).rejects.toBeInstanceOf(CreatorsApiThrottleError)
     expect(getItemsCalls(fetchMock)).toHaveLength(3)
     expect(backoffDelays).toHaveLength(2)
     expect(backoffDelays[1]).toBeGreaterThanOrEqual(1000)
@@ -100,9 +106,11 @@ describe("getAmazonProductInfo の再試行", () => {
       .mockResolvedValueOnce(new Response("bad request", { status: 400 }))
     vi.stubGlobal("fetch", fetchMock)
 
-    await expect(getAmazonProductInfo("B000000000", config)).rejects.toThrow(
+    const result = getAmazonProductInfo("B000000000", config)
+    await expect(result).rejects.toThrow(
       "Creators API error: 400 bad request (retries: 0)"
     )
+    await expect(result).rejects.not.toBeInstanceOf(CreatorsApiThrottleError)
     expect(getItemsCalls(fetchMock)).toHaveLength(1)
   })
 

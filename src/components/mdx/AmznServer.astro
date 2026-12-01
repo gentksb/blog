@@ -3,7 +3,8 @@ import { env } from "cloudflare:workers"
 import {
   createAmazonAdapter,
   createKVCacheAdapter,
-  createSlackLoggerAdapter
+  createSlackLoggerAdapter,
+  shouldNotifyFetchError
 } from "../../server/adapters/amazonAdapter"
 import { isValidAsin } from "../../server/domain/validators"
 import {
@@ -104,8 +105,12 @@ if (
       }
     }
   } catch (e) {
-    console.error(`Amzn fetch failed for ASIN ${asin}:`, e)
-    notifyError(e instanceof Error ? e.message : String(e))
+    if (shouldNotifyFetchError(e)) {
+      console.error(`Amzn fetch failed for ASIN ${asin}:`, e)
+      notifyError(e instanceof Error ? e.message : String(e))
+    } else {
+      console.warn(`Amzn fetch throttled for ASIN ${asin}:`, e)
+    }
   }
 }
 ---
