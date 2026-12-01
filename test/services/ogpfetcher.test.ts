@@ -102,6 +102,18 @@ describe("getOgpMetaData", () => {
     expect(res.status).toBe(404)
   })
 
+  test("Retry-After を秒数で返す", async () => {
+    stubFetch("maintenance", {
+      status: 503,
+      headers: { "retry-after": "3600" }
+    })
+
+    const res = await getOgpMetaData(normalLinkUrl, env)
+
+    expect(res.status).toBe(503)
+    expect(res.retryAfterSeconds).toBe(3600)
+  })
+
   test("JSON-LD が無い場合は OGP 価格メタタグにフォールバックする", async () => {
     stubFetch(`<!DOCTYPE html>
 <html>
