@@ -200,6 +200,15 @@ export const describeItemsResponseError = (
   return null
 }
 
+/**
+ * 再試行しても 429 が解消しなかったことを示すエラー。
+ * 秒間上限による一時的な失敗で、キャッシュされないため次の閲覧で取得し直される。
+ * 呼び出し側が Slack 通知の要否を判断できるよう他の失敗と区別する
+ */
+export class CreatorsApiThrottleError extends Error {
+  override name = "CreatorsApiThrottleError"
+}
+
 const isRetryableStatus = (status: number): boolean =>
   status === 429 || status >= 500
 
@@ -227,9 +236,10 @@ const fetchItemsWithBackoff = async (
 
     const errorText = await response.text()
     if (!isRetryableStatus(response.status) || retry === MAX_RETRIES) {
-      throw new Error(
-        `Creators API error: ${response.status} ${errorText} (retries: ${retry})`
-      )
+      const message = `Creators API error: ${response.status} ${errorText} (retries: ${retry})`
+      throw response.status === 429
+        ? new CreatorsApiThrottleError(message)
+        : new Error(message)
     }
 
     const delayMs = backoffDelayMs(retry)

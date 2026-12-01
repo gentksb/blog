@@ -5,6 +5,7 @@
 
 import type { CreatorsApiItemsResponse } from "../services/getAmazonProductInfo"
 import {
+  CreatorsApiThrottleError,
   describeItemsResponseError,
   getAmazonProductInfo
 } from "../services/getAmazonProductInfo"
@@ -57,6 +58,34 @@ export interface AmazonAdapter {
   logError: (message: string, url: string) => Promise<void>
 }
 
+const HOUR = 60 * 60
+const PRODUCT_CACHE_TTL_MIN_SECONDS = 12 * HOUR
+const PRODUCT_CACHE_TTL_MAX_SECONDS = 24 * HOUR
+
+/**
+ * 商品キャッシュのTTL（12〜24時間の一様乱数）。
+ * 同じ記事のカードは同じ訪問でまとめてキャッシュされるため、TTLが固定だと同時に失効し、
+ * 次の訪問でカード枚数分の getItems が同時に飛んで Creators API の秒間上限（初期1TPS）を超える。
+ * 失効時刻をカードごとにずらして同時呼び出しを減らす
+ * @param random - 0以上1未満の乱数を返す関数。テストで差し替える
+ * @returns TTL（秒）
+ */
+export const productCacheTtlSeconds = (random = Math.random): number =>
+  PRODUCT_CACHE_TTL_MIN_SECONDS +
+  Math.floor(
+    random() * (PRODUCT_CACHE_TTL_MAX_SECONDS - PRODUCT_CACHE_TTL_MIN_SECONDS)
+  )
+
+/**
+ * 商品取得で投げられたエラーを Slack へ通知するかを判定する。
+ * 再試行しても 429 が続いた失敗はキャッシュされず次の閲覧で取り直されるうえ、
+ * 記事やコードの修正では解消しないため通知しない（Workers Logs には warn で残す）
+ * @param error - getProductInfo が投げた値
+ * @returns 通知する場合 true
+ */
+export const shouldNotifyFetchError = (error: unknown): boolean =>
+  !(error instanceof CreatorsApiThrottleError)
+
 /**
  * 注入された依存関係を持つAmazonアダプターを作成
  * @param deps - キャッシュ、設定、ロガー、KVを含む依存関係
@@ -92,7 +121,7 @@ export const createAmazonAdapter = (deps: {
       asin: string,
       data: CreatorsApiItemsResponse
     ): Promise<void> {
-      await deps.cache.put(asin, data, 60 * 60 * 24) // 24時間TTL
+      await deps.cache.put(asin, data, productCacheTtlSeconds())
     },
 
     async logError(message: string, url: string): Promise<void> {
