@@ -1,5 +1,6 @@
 import { sanitizeUrl } from "@braintree/sanitize-url"
 import type { OgpData } from "@type/ogpData-type"
+import { parseRetryAfter } from "../domain/ogpFailurePolicy"
 import {
   buildProductPrice,
   extractPriceFromJsonLd
@@ -47,9 +48,14 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
     })
 
     if (!httpResponse.ok) {
+      const retryAfterSeconds = parseRetryAfter(
+        httpResponse.headers.get("retry-after"),
+        Date.now()
+      )
       return {
         ok: false,
         status: httpResponse.status,
+        ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
         error: `HTTP ${httpResponse.status} from origin (${Date.now() - startedAt}ms)`
       }
     }

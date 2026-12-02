@@ -30,6 +30,8 @@ Reactは `src/components/jsx/share.tsx` と `StickyToc.tsx` の2つだけ。他�
 
 MDXから `server:defer` 付きのAstroコンポーネントを直接使えないため、`LinkCard.astro` / `Amzn.astro` はラッパーで、KVと外部APIにアクセスする実体は `LinkCardServer.astro` / `AmznServer.astro`。PAAPIデータはKVに12〜24時間のランダムなTTLでキャッシュする（同じ記事のカードが同時に失効してCreators APIの秒間上限を超えないようにするため）。
 
+OGPの取得失敗は `src/server/domain/ogpFailurePolicy.ts` で原因別に扱う。404/410は7日、その他の4xxは1日で再取得し、通知は初回のみ。5xx・408・429・タイムアウトは連続失敗ごとに再取得間隔を10分→1時間→6時間→1日と延ばし（Retry-Afterがあれば最長1日まで従う）、通知は初回と1日以上続いた時の各1回。失敗記録（`failCount` / `firstFailedAt` / `retryAt`）はKVのOGPキャッシュに同居し、`retryAt` までは再取得しない。
+
 ### Cloudflare Workers
 
 - vitestは `wrangler.jsonc` を直接参照する。`main` の `src/worker.ts` はAstroのビルド時生成モジュール（`virtual:astro-cloudflare:config`）に依存するため、テストから `exports.default.fetch()` などでWorkerを呼ぶとモジュールを解決できず失敗する。`@cloudflare/vitest-plugin` は `main` をWorkerが呼ばれた時点で読み込むので、Workerを呼ばないテストは影響を受けない。`@cloudflare/vitest-plugin` / `@astrojs/cloudflare` の更新時に、この制約が解消されていないか確認する

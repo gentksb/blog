@@ -6,6 +6,11 @@ import {
   createOgpKVCacheAdapter,
   createOgpSlackLoggerAdapter
 } from "../../server/adapters/ogpAdapter"
+import {
+  type FailureRecord,
+  longTermNoticeSuffix,
+  shouldReuseFailure
+} from "../../server/domain/ogpFailurePolicy"
 import { isValidUrl } from "../../server/domain/validators"
 import {
   buildProductPrice,
@@ -68,21 +73,51 @@ if (env.OGP_DATASTORE) {
   try {
     // キャッシュ確認
     const cached = await adapter.getCached(url)
+    const now = Date.now()
     let ogpData = null
+    let previousFailure: FailureRecord | undefined
 
     if (cached && typeof cached === "object") {
-      ogpData = cached
-    } else {
+      if (cached.ok || shouldReuseFailure(cached, now)) {
+        ogpData = cached
+      } else if (
+        cached.failCount !== undefined &&
+        cached.firstFailedAt !== undefined &&
+        cached.retryAt !== undefined
+      ) {
+        // 再取得時刻を過ぎた失敗キャッシュ。連続失敗の記録を引き継いで取り直す
+        previousFailure = {
+          status: cached.status,
+          failCount: cached.failCount,
+          firstFailedAt: cached.firstFailedAt,
+          retryAt: cached.retryAt,
+          longTermNotified: cached.longTermNotified
+        }
+      }
+    }
+
+    if (!ogpData) {
       // キャッシュミス → 取得してキャッシュ保存
       ogpData = await adapter.getOgpData(url, env)
       if (ogpData.ok) {
         await adapter.cacheResult(url, ogpData)
       } else {
-        // 失敗もキャッシュして、リンク先が落ちている間の再取得を抑える
-        await adapter.cacheFailure(url, ogpData)
+        const plan = await adapter.cacheFailure(
+          url,
+          ogpData,
+          previousFailure,
+          now
+        )
         const message = ogpData.error ?? "OGP fetch failed"
-        console.warn(`LinkCard OGP fetch failed for ${url}: ${message}`)
-        notifyError(message)
+        console.warn(
+          `LinkCard OGP fetch failed for ${url} (failure #${plan.record.failCount}): ${message}`
+        )
+        // 通知は初回と、一時的な失敗が長期化した時の各1回だけ
+        if (plan.notice === "first") {
+          notifyError(message)
+        } else if (plan.notice === "long-term") {
+          notifyError(`${message}\n${longTermNoticeSuffix(plan.record, now)}`)
+        }
       }
     }
 

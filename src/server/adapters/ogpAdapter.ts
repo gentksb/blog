@@ -4,6 +4,11 @@
  */
 
 import type { OgpData } from "@type/ogpData-type"
+import {
+  type FailurePlan,
+  type FailureRecord,
+  planFailure
+} from "../domain/ogpFailurePolicy"
 import { getOgpMetaData } from "../services/getOgpMetaData"
 
 /**
@@ -42,24 +47,13 @@ export interface OgpAdapter {
   getOgpData: (url: string, env: Env) => Promise<OgpData>
   getCached: (url: string) => Promise<OgpData | string | null>
   cacheResult: (url: string, data: OgpData) => Promise<void>
-  cacheFailure: (url: string, data: OgpData) => Promise<void>
+  cacheFailure: (
+    url: string,
+    data: OgpData,
+    previous?: FailureRecord,
+    now?: number
+  ) => Promise<FailurePlan>
   logError: (message: string, url: string) => Promise<void>
-}
-
-const MINUTE = 60
-const DAY = 60 * 60 * 24
-
-/**
- * 取得失敗のネガティブキャッシュTTL。
- * 記事やコードを直すまで結果が変わらない失敗ほど長く保持し、再取得とSlack通知の繰り返しを抑える
- * @param status - 配信元のHTTPステータス。タイムアウトや接続失敗では undefined
- */
-const failureCacheTtlSeconds = (status?: number): number => {
-  if (status === 404 || status === 410) return 7 * DAY
-  // 408 / 429 は配信元の一時的な状態なので、5xx やタイムアウトと同じ短いTTLへ落とす
-  if (status === 408 || status === 429) return 10 * MINUTE
-  if (status !== undefined && status >= 400 && status < 500) return DAY
-  return 10 * MINUTE
 }
 
 /**
@@ -86,8 +80,21 @@ export const createOgpAdapter = (deps: {
       await deps.cache.put(url, data, 60 * 60 * 24 * 7) // 1週間TTL
     },
 
-    async cacheFailure(url: string, data: OgpData): Promise<void> {
-      await deps.cache.put(url, data, failureCacheTtlSeconds(data.status))
+    async cacheFailure(
+      url: string,
+      data: OgpData,
+      previous?: FailureRecord,
+      now = Date.now()
+    ): Promise<FailurePlan> {
+      // 失敗もキャッシュして、リンク先が落ちている間の再取得と通知を原因別に抑える
+      const plan = planFailure(
+        previous,
+        { status: data.status, retryAfterSeconds: data.retryAfterSeconds },
+        now
+      )
+      const { retryAfterSeconds: _retryAfter, ...rest } = data
+      await deps.cache.put(url, { ...rest, ...plan.record }, plan.kvTtlSeconds)
+      return plan
     },
 
     async logError(message: string, url: string): Promise<void> {
