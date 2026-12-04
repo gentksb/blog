@@ -48,8 +48,7 @@
       "Bash(gh run:*)",
       "Bash(gh pr:*)",
       "Skill(commit-commands:commit)"
-    ],
-    "defaultMode": "acceptEdits"
+    ]
   },
   "enableAllProjectMcpServers": true,
   "hooks": {
