@@ -23,7 +23,7 @@ pnpm-debug.log*
 # cloudflare
 .dev.vars
 .wrangler/
-worker-configuration.d.ts
+.cloudflare/
 
 # 作業用
 kv.json

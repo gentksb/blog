@@ -25,6 +25,7 @@ on:
       - "tsconfig.json"
       - "vitest.config.ts"
       - "wrangler.jsonc"
+      - "cloudflare.config.ts"
       - ".assetsignore"
       - "pnpm-workspace.yaml"
       - "knip.json"
@@ -51,6 +52,7 @@ on:
       - "tsconfig.json"
       - "vitest.config.ts"
       - "wrangler.jsonc"
+      - "cloudflare.config.ts"
       - ".assetsignore"
       - "pnpm-workspace.yaml"
       - "knip.json"
@@ -84,7 +86,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      # oxlint の type-aware ルールが .astro/ と worker-configuration.d.ts の生成型を参照するため、typecheck の後に実行する
+      # oxlint の type-aware ルールが .astro/ と .cloudflare/types/ の生成型を参照するため、typecheck の後に実行する
       - name: Run Typecheck
         run: pnpm run typecheck
 

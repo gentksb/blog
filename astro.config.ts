@@ -40,6 +40,9 @@ export default defineConfig({
     })
   },
   vite: {
+    environments: {
+      ssr: { build: { sourcemap: true } }
+    },
     plugins: [
       mdxAutoImport([
         "./src/components/mdx/LinkCard.astro",

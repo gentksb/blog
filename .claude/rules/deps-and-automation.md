@@ -6,6 +6,7 @@ paths:
   - ".devcontainer/**"
   - ".github/workflows/**"
   - "src/lib/mergeSchedule.ts"
+  - "cloudflare.config.ts"
   - "wrangler.jsonc"
 ---
 
@@ -13,7 +14,7 @@ paths:
 
 マージ自体は `.github/workflows/merge-schedule.yml`（`gr2m/merge-schedule-action`）が行う。起動元は2つある。
 
-- 主経路: blog Workerの `scheduled`（`wrangler.jsonc` の `triggers.crons` で5分毎）が `src/lib/mergeSchedule.ts` で期日到来PRの有無を判定し、ある場合だけ `workflow_dispatch` で起動する。GitHub Actionsの `schedule` イベントは遅延・脱落が多く、指定時刻から1時間以上遅れていたため
+- 主経路: blog Workerの `scheduled`（`cloudflare.config.ts` の `triggers.scheduled` で5分毎）が `src/lib/mergeSchedule.ts` で期日到来PRの有無を判定し、ある場合だけ `workflow_dispatch` で起動する。GitHub Actionsの `schedule` イベントは遅延・脱落が多く、指定時刻から1時間以上遅れていたため
 - 予備: workflowの `schedule`（毎時17分、UTC）
 - Worker側の判定はactionの `/(^|\n)\/schedule (.*)/` と `new Date()` 解釈、`time_zone: "UTC"` に揃えている。actionの入力や正規表現を変える場合は `mergeSchedule.ts` も合わせる
 - Workerは `GITHUB_MERGE_SCHEDULE_TOKEN`（fine-grained PAT、gentksb/blog限定、Actions: write / Pull requests: read）でGitHub APIを呼ぶ。API失敗時は、毎時最初の起動（UTCの0〜4分）に限って `SLACK_WEBHOOK_URL` へ通知する
