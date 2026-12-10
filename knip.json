@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    "src/worker.ts",
     "src/pages/**/*.{astro,ts,tsx}",
     "src/layouts/**/*.astro",
     "src/components/mdx/Amzn.astro",

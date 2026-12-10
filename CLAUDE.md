@@ -1,7 +1,7 @@
 # 幻想サイクル（Genso Cycle）ブログ
 
-Astro + Cloudflare Workers（Static Assets + KV）で動く自転車ブログ。記事は `src/content/post/<年>/<月>/*.mdx`。
-フレームワーク・依存のバージョンは `package.json`、Workers側の構成は `wrangler.jsonc` が正。
+Astro + Cloudflare Workers（Static Assets + KV）で動く自転車ブログ。ビルド・デプロイはCloudflare CLI（`cf`）で行う。記事は `src/content/post/<年>/<月>/*.mdx`。
+フレームワーク・依存のバージョンは `package.json`、Workers側の構成は `cloudflare.config.ts` が正。`wrangler.jsonc` はvitest（`@cloudflare/vitest-plugin`）が参照するためだけに残しており、バインディングやcompatibility設定を変えたら両方を揃える。
 
 Reactは `src/components/jsx/share.tsx` と `StickyToc.tsx` の2つだけ。他はAstroコンポーネントで実装する。
 
@@ -30,5 +30,5 @@ Reactは `src/components/jsx/share.tsx` と `StickyToc.tsx` の2つだけ。他�
 
 ## デプロイ
 
-- デプロイはGitHubリポジトリ連携でCloudflareが実行。ローカルから `wrangler deploy` はしない
+- デプロイはGitHubリポジトリ連携でCloudflareが実行。ローカルから `cf deploy` / `wrangler deploy` はしない
 - 予約投稿・予約マージは、PR本文の行頭に `/schedule <ISO 8601日時>` を書く

@@ -18,18 +18,18 @@
   },
   "scripts": {
     "dev": "pnpm astro dev",
-    "dev:cf": "pnpm typegen && pnpm run build && wrangler dev --config dist/server/wrangler.json",
-    "build": "pnpm typegen && pnpm astro build",
+    "dev:cf": "cf build && astro preview",
+    "build": "cf build",
     "test": "pnpm typegen && vitest run",
     "test:light": "pnpm typegen && mkdir -p dist/client && vitest run --exclude \"**/*.credentialed.test.ts\"",
     "typecheck": "pnpm typegen && astro check",
     "lint": "oxfmt --check && oxlint",
     "lint:unused": "knip",
     "lint:fix": "oxfmt",
-    "typegen": "pnpm wrangler types"
+    "typegen": "cf workers types"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/cloudflare": "15.0.0-beta.6",
     "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "^7.1.9",
@@ -40,7 +40,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.14",
+    "astro": "7.4.4-beta.0",
     "astro-pagefind": "^2.0.1",
     "date-fns-tz": "^3.2.0",
     "next-share": "^0.27.0",
@@ -52,10 +52,10 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/compiler-rs": "^0.5.3",
     "@cloudflare/vitest-plugin": "^1.10.3",
-    "@cloudflare/workers-types": "^5.20261203.1",
     "@tailwindcss/vite": "^4.3.5",
     "@textlint-ja/textlint-rule-no-filler": "^1.1.1",
     "@types/node": "^24.19.2",
+    "cf": "^1.0.0",
     "knip": "^6.52.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
@@ -74,7 +74,6 @@
     "textlint-rule-no-todo": "^2.0.1",
     "textlint-rule-preset-jtf-style": "^3.1.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "vitest": "^5.1.2"
   }
 }

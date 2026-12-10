@@ -19,7 +19,7 @@ knip は entry ファイルから import を辿って到達したファイルだ
 
 `mdxAutoImport` の対象を増減したときは entry も同じ内容にする。対象コンポーネントから import される `AmznServer.astro` / `LinkCardServer.astro` / `cardStyles.ts` / `icons/*.astro` は import で辿れるので entry へ足さない。同様に `PositiveBox.astro` / `NegativeBox.astro` は `src/pages/post/[...slug].astro` と `src/pages/page/[slug].astro` の `<Content components={{...}}>` から渡す形なので指定不要。
 
-knip のプラグインが追加する entry もある。Astro プラグインが `src/pages/**` と `src/content.config.ts` を、Wrangler プラグインが `wrangler.jsonc` の `main`（`src/worker.ts`）を、Vitest プラグインが `**/*.test.ts` を entry として登録する。テストファイルが entry になるため、テストからのみ import される export は `pnpm lint:unused`（オプションなしの `knip`）では未使用と判定されない。テスト専用になったコードを洗い出す場合は `knip --production` で test entry を外す。
+knip のプラグインが追加する entry もある。Astro プラグインが `src/pages/**` と `src/content.config.ts` を、Vitest プラグインが `**/*.test.ts` を entry として登録する。Wranglerを依存から外したため、Workerの入口 `src/worker.ts`（`cloudflare.config.ts` の `entrypoint`）は `entry` へ直接書いている。テストファイルが entry になるため、テストからのみ import される export は `pnpm lint:unused`（オプションなしの `knip`）では未使用と判定されない。テスト専用になったコードを洗い出す場合は `knip --production` で test entry を外す。
 
 ## ignoreDependencies
 
