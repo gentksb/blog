@@ -42,10 +42,15 @@ export default defineConfig((ctx) => ({
       runWorkerFirst: ["/post/*"]
     },
     domains: ["blog.gensobunya.net"],
-    triggers: [
-      // 予約マージの判定。期日到来のPRがあれば merge-schedule.yml を workflow_dispatch で起動する
-      triggers.scheduled({ schedule: "*/5 * * * *" })
-    ],
+    // Preview のアップロードは triggers フィールドを受け付けない
+    ...(ctx.isPreview
+      ? {}
+      : {
+          triggers: [
+            // 予約マージの判定。期日到来のPRがあれば merge-schedule.yml を workflow_dispatch で起動する
+            triggers.scheduled({ schedule: "*/5 * * * *" })
+          ]
+        }),
     env: {
       ...secrets,
       OGP_DATASTORE: bindings.kv({
