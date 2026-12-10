@@ -1,0 +1,31 @@
+---
+import { timeOrderPosts } from "@lib/timeOrderPosts"
+import SectionHeader from "./SectionHeader.astro"
+
+const tagCounts = new Map<string, number>()
+for (const post of timeOrderPosts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)
+  }
+}
+const topTags = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 10)
+---
+
+<section aria-labelledby="tags-heading">
+  <SectionHeader id="tags-heading" title="タグ" />
+  <ul class="flex flex-wrap gap-2">
+    {topTags.map(([tag, count]) => (
+      <li>
+        <a
+          href={`/tag/${tag}/1`}
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-strong px-3 text-sm text-ink hover:border-accent hover:text-accent"
+        >
+          {tag}
+          <span class="text-xs text-ink-subtle">{count}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

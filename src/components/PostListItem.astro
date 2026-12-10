@@ -1,18 +1,26 @@
 ---
-import { Picture } from "astro:assets"
 import type { CollectionEntry } from "astro:content"
 import { formatInTimeZone } from "date-fns-tz"
+import CoverImage from "./CoverImage.astro"
 
-type Props = CollectionEntry<"post">
-const post = Astro.props
+type Props = CollectionEntry<"post"> & { compact?: boolean }
+const { compact = false, ...post } = Astro.props
 ---
 
 <a
   href={`/post/${post.id}/`}
-  class="group flex items-start gap-4 border-b border-line py-4"
+  class:list={[
+    "group flex items-start border-b border-line",
+    compact ? "gap-3 py-3" : "gap-4 py-4"
+  ]}
 >
   <div class="min-w-0 flex-1">
-    <p class="leading-snug font-bold text-ink group-hover:text-accent">
+    <p
+      class:list={[
+        "leading-snug font-bold text-ink group-hover:text-accent",
+        compact && "text-sm"
+      ]}
+    >
       {post.data.title}
     </p>
     <p class="mt-1 text-[13px] text-ink-subtle">
@@ -21,15 +29,13 @@ const post = Astro.props
       </time>
     </p>
   </div>
-  {post.data.cover && (
-    <Picture
-      src={post.data.cover}
-      alt=""
-      class="aspect-[4/3] w-[88px] shrink-0 rounded-md bg-surface-muted object-cover"
-      formats={["webp"]}
-      widths={[176]}
-      quality={50}
-      fallbackFormat="jpeg"
-    />
-  )}
+  <CoverImage
+    src={post.data.cover}
+    widths={[176]}
+    class:list={[
+      "aspect-[4/3] shrink-0 rounded-md",
+      compact ? "w-16" : "w-[88px]"
+    ]}
+    iconClass="w-3/5"
+  />
 </a>
