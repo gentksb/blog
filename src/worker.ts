@@ -12,6 +12,7 @@ const withMarkdownLink = (response: Response, mdPath: string): Response => {
   }
   const headers = new Headers(response.headers)
   headers.append("link", `<${mdPath}>; rel="alternate"; type="text/markdown"`)
+  headers.set("vary", "user-agent, accept")
   return new Response(response.body, { status: response.status, headers })
 }
 

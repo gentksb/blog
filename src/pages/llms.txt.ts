@@ -1,5 +1,6 @@
 export const prerender = true
 
+import { formatInTimeZone } from "date-fns-tz"
 import { timeOrderPosts as posts } from "@lib/timeOrderPosts"
 import { featuredGroups } from "~/config"
 import { PROFILE, SITE_TITLE, SITE_URL, STOREFRONT_LINKS } from "~/consts"
@@ -40,7 +41,7 @@ export function GET() {
 
   for (const post of posts) {
     const slug = post.id
-    const dateStr = post.data.date.toISOString().slice(0, 10)
+    const dateStr = formatInTimeZone(post.data.date, "Asia/Tokyo", "yyyy-MM-dd")
     const tagsStr = post.data.tags.join(", ")
     lines.push(
       `- [${post.data.title}](${SITE_URL}post/${slug}.md): ${dateStr} / ${tagsStr}`

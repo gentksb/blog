@@ -5,19 +5,18 @@ interface Props {
 const { id } = Astro.props
 ---
 
-<h3
-  id={id}
-  class="group mt-10 mb-4 text-lg leading-normal font-bold text-ink md:text-xl"
->
-  <slot />
+<div class="group mt-10 mb-4 flex items-baseline gap-1">
+  <h3 id={id} class="text-lg leading-normal font-bold text-ink md:text-xl">
+    <slot />
+  </h3>
   {id && (
     <a
       href={`#${id}`}
-      class="ml-1 text-ink-subtle no-underline opacity-60 group-hover:opacity-100 hover:text-accent focus-visible:opacity-100"
+      class="text-ink-subtle no-underline opacity-60 group-hover:opacity-100 hover:text-accent focus-visible:opacity-100"
       aria-label="この見出しへのリンク"
       data-pagefind-ignore
     >
       #
     </a>
   )}
-</h3>
+</div>

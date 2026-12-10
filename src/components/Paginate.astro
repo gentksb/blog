@@ -9,10 +9,12 @@ const hasPreviousPage = currentPage > 1
 const previousPageLink = basePath
   ? `${basePath}/${currentPage - 1}`
   : `/page/${currentPage - 1}`
+const PreviousTag = hasPreviousPage ? "a" : "span"
 const hasNextpage = currentPage < totalPages
 const nextPageLink = basePath
   ? `${basePath}/${currentPage + 1}`
   : `/page/${currentPage + 1}`
+const NextTag = hasNextpage ? "a" : "span"
 
 // ページネーションの数字表示用
 const pageNumbers = [] as number[]
@@ -33,15 +35,15 @@ for (let i = startPage; i <= endPage; i++) {
 
 <nav aria-label="ページネーション" class="my-8 flex justify-center">
   <div class="flex rounded-md">
-    <a
-      href={previousPageLink}
+    <PreviousTag
+      href={hasPreviousPage ? previousPageLink : undefined}
       class:list={[
         "flex items-center justify-center rounded-l-md border border-line-strong px-4 py-2 text-sm transition",
         hasPreviousPage
           ? "text-ink-muted hover:bg-surface-muted"
           : "cursor-not-allowed text-ink-subtle opacity-50"
       ]}
-      aria-disabled={!hasPreviousPage}
+      aria-disabled={hasPreviousPage ? undefined : "true"}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -56,7 +58,7 @@ for (let i = startPage; i <= endPage; i++) {
         ></path>
       </svg>
       前へ
-    </a>
+    </PreviousTag>
 
     {pageNumbers.map((pageNum) => (
       <a
@@ -73,15 +75,15 @@ for (let i = startPage; i <= endPage; i++) {
       </a>
     ))}
 
-    <a
-      href={nextPageLink}
+    <NextTag
+      href={hasNextpage ? nextPageLink : undefined}
       class:list={[
         "flex items-center justify-center rounded-r-md border border-line-strong px-4 py-2 text-sm transition",
         hasNextpage
           ? "text-ink-muted hover:bg-surface-muted"
           : "cursor-not-allowed text-ink-subtle opacity-50"
       ]}
-      aria-disabled={!hasNextpage}
+      aria-disabled={hasNextpage ? undefined : "true"}
     >
       次へ
       <svg
@@ -96,6 +98,6 @@ for (let i = startPage; i <= endPage; i++) {
           clip-rule="evenodd"
         ></path>
       </svg>
-    </a>
+    </NextTag>
   </div>
 </nav>
