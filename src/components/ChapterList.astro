@@ -1,0 +1,35 @@
+---
+import type { MarkdownHeading } from "astro"
+
+interface Props {
+  headings: MarkdownHeading[]
+}
+
+const { headings } = Astro.props
+const chapters = headings.filter((h) => h.depth === 2)
+---
+
+{chapters.length > 0 && (
+  <nav
+    class="not-prose mx-auto mb-10 max-w-[40rem] rounded-lg bg-surface-muted p-4 md:p-5"
+    aria-label="目次"
+    data-pagefind-ignore
+  >
+    <p class="text-[13px] font-bold text-ink-muted">目次</p>
+    <ol class="mt-2 space-y-1 text-[15px]">
+      {chapters.map((h, i) => (
+        <li class="flex gap-2">
+          <span class="w-5 shrink-0 text-right text-ink-subtle tabular-nums">
+            {i + 1}
+          </span>
+          <a
+            href={`#${h.slug}`}
+            class="text-ink-muted hover:text-accent hover:underline"
+          >
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}

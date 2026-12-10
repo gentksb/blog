@@ -43,7 +43,6 @@ export async function GET({ params, site }: APIContext) {
     date: entry.data.date,
     tags: entry.data.tags,
     updated: entry.data.updated,
-    summary: entry.data.summary,
     related: pickRelatedPosts(timeOrderPosts, entry.data.tags, slug).map(
       (p) => ({
         title: p.data.title,

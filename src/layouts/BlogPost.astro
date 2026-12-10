@@ -3,14 +3,13 @@ import { getImage } from "astro:assets"
 import type { CollectionEntry } from "astro:content"
 import ArticleHeader from "@components/ArticleHeader.astro"
 import AuthorCard from "@components/AuthorCard.astro"
+import ChapterList from "@components/ChapterList.astro"
 import StickyToc from "@components/jsx/StickyToc"
-import KeyPoints from "@components/KeyPoints.astro"
 import RelatedPosts from "@components/RelatedPosts.astro"
 import SectionBar from "@components/SectionBar.astro"
 import Share from "@components/Share.astro"
 import StorefrontCard from "@components/StorefrontCard.astro"
 import type { MarkdownHeading } from "astro"
-import { readingMinutes } from "@lib/readingTime"
 import { formatInTimeZone } from "date-fns-tz"
 import { SITE_TITLE } from "~/consts"
 import Layout from "./Layout.astro"
@@ -21,8 +20,8 @@ type Props = CollectionEntry<"post"> & {
   markdownUrl?: string
 }
 
-const { title, date, updated, cover, tags, summary } = Astro.props.data
-const { id, body, description, headings, markdownUrl } = Astro.props
+const { title, date, updated, cover, tags } = Astro.props.data
+const { id, description, headings, markdownUrl } = Astro.props
 // cloudflare上ではタイムゾーンが日本時間になる保証がないため、明示的に指定する
 const publishedDate = formatInTimeZone(date, "Asia/Tokyo", "yyyy-MM-dd")
 const modifiedDate = formatInTimeZone(
@@ -47,7 +46,6 @@ const ogpOriginalImageUrl =
   title={`${title} | ${SITE_TITLE}`}
   datePublished={publishedDate}
   dateModified={modifiedDate}
-  summary={summary}
   tags={tags}
   image={ogpOriginalImageUrl ?? ogpStaticImage?.src}
   description={description.trim()}
@@ -64,10 +62,9 @@ const ogpOriginalImageUrl =
           updated={updated}
           tags={tags}
           cover={cover}
-          readingMinutes={readingMinutes(body ?? "")}
         />
         <div class="px-4 pt-8 md:px-6">
-          <KeyPoints summary={summary} headings={headings} />
+          <ChapterList headings={headings} />
           <div
             data-article-body
             class="mx-auto prose max-w-[40rem] text-ink md:text-article md:tracking-[0.015em] prose-p:mb-6 prose-p:leading-[1.85] md:prose-p:mb-8 md:prose-p:leading-[2] [&_.twitter-tweet]:mx-auto [&_iframe]:mx-auto [&_iframe]:max-w-full"

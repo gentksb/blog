@@ -1,0 +1,47 @@
+---
+import { Image, Picture } from "astro:assets"
+import type { CollectionEntry } from "astro:content"
+import authorIcon from "@images/author-icon.png"
+
+interface Props {
+  src: CollectionEntry<"post">["data"]["cover"]
+  widths: number[]
+  sizes?: string
+  class?: string
+  iconClass?: string
+}
+
+const {
+  src,
+  widths,
+  sizes,
+  class: className,
+  iconClass = "w-1/3"
+} = Astro.props
+---
+
+{src ? (
+  <Picture
+    src={src}
+    alt=""
+    class:list={["bg-surface-muted object-cover", className]}
+    formats={["webp"]}
+    widths={widths}
+    sizes={sizes}
+    quality={50}
+    fallbackFormat="jpeg"
+  />
+) : (
+  <div
+    class:list={["grid place-items-center bg-surface-muted", className]}
+    aria-hidden="true"
+  >
+    <Image
+      src={authorIcon}
+      alt=""
+      class:list={["aspect-square max-w-24 rounded-full", iconClass]}
+      width={96}
+      height={96}
+    />
+  </div>
+)}

@@ -1,0 +1,49 @@
+---
+import { timeOrderPosts } from "@lib/timeOrderPosts"
+import { featuredGroups } from "~/config"
+import PostCard from "./PostCard.astro"
+import PostListItem from "./PostListItem.astro"
+import SectionHeader from "./SectionHeader.astro"
+
+const groups = featuredGroups.map((group) => ({
+  ...group,
+  posts: group.slugs
+    .map((slug) => {
+      const found = timeOrderPosts.find((p) => p.id === slug)
+      if (!found) console.warn(`[FeaturedGroups] slug not found: ${slug}`)
+      return found
+    })
+    .filter((p) => p !== undefined)
+}))
+---
+
+<section aria-labelledby="featured-heading">
+  <SectionHeader id="featured-heading" title="特集" />
+  <div class="grid gap-10">
+    {groups.map((group) => (
+      <section>
+        <h3 class="font-bold text-ink">{group.title}</h3>
+        {group.description && (
+          <p class="mt-1 text-[13px] text-ink-subtle">{group.description}</p>
+        )}
+        <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6">
+          {group.posts[0] && (
+            <div>
+              <PostCard
+                {...group.posts[0]}
+                headingTag="h4"
+                showExcerpt={false}
+                sizes="(min-width: 1024px) 300px, (min-width: 640px) 40vw, 100vw"
+              />
+            </div>
+          )}
+          <div class="border-t border-line sm:border-t-0">
+            {group.posts.slice(1).map((post) => (
+              <PostListItem {...post} compact />
+            ))}
+          </div>
+        </div>
+      </section>
+    ))}
+  </div>
+</section>

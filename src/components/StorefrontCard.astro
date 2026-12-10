@@ -2,14 +2,14 @@
 import { STOREFRONT_LINKS } from "~/consts"
 ---
 
-<section aria-labelledby="storefront-heading">
+<section aria-labelledby="storefront-heading" class="@container">
   <h2 id="storefront-heading" class="text-lg font-bold text-ink">
     愛用機材
   </h2>
   <p class="mt-1 text-[15px] text-ink-muted">
     記事で紹介した機材のうち、いま使っている製品をまとめています。
   </p>
-  <div class="mt-3 grid gap-2 sm:grid-cols-2">
+  <div class="mt-3 grid gap-2 @md:grid-cols-2">
     {STOREFRONT_LINKS.map((link) => (
       <a
         href={link.url}
