@@ -39,7 +39,6 @@ interface PostToMarkdownInput {
   siteUrl: string // 例 "https://blog.gensobunya.net/"
   partnerTag: string // 空文字なら ?tag= を付けない
   updated?: Date
-  summary?: string[]
   related?: { title: string; slug: string }[]
 }
 
@@ -129,7 +128,6 @@ export const postToMarkdown = (input: PostToMarkdownInput): string => {
     siteUrl,
     partnerTag,
     updated,
-    summary,
     related
   } = input
 
@@ -153,10 +151,6 @@ ${updated ? `updated: ${updated.toISOString().slice(0, 10)}\n` : ""}author: Gen
 url: ${siteBase}post/${slug}/
 ---`
 
-  const summarySection =
-    summary && summary.length > 0
-      ? `## この記事の要点\n\n${summary.map((s) => `- ${s}`).join("\n")}\n\n`
-      : ""
   const relatedSection =
     related && related.length > 0
       ? `\n## 関連記事\n\n${related.map((r) => `- [${r.title}](${siteBase}post/${r.slug}/)`).join("\n")}\n`
@@ -177,5 +171,5 @@ url: ${siteBase}post/${slug}/
   // 空行圧縮 → trim → 末尾改行
   const body_result = compressBlankLines(transformed).trim() + "\n"
 
-  return `${frontmatter}\n\n${summarySection}${body_result}${relatedSection}`
+  return `${frontmatter}\n\n${body_result}${relatedSection}`
 }

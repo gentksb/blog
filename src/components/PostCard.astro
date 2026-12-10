@@ -15,8 +15,7 @@ const {
   sizes = "(min-width: 1024px) 330px, 100vw",
   ...post
 } = Astro.props
-const excerpt =
-  post.data.summary?.[0] ?? extractDescription(post.body ?? "", 80)
+const excerpt = extractDescription(post.body ?? "", 80)
 ---
 
 <a href={`/post/${post.id}/`} class="group block">

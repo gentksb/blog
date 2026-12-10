@@ -6,9 +6,9 @@ import { formatInTimeZone } from "date-fns-tz"
 type Props = Pick<
   CollectionEntry<"post">["data"],
   "title" | "date" | "updated" | "tags" | "cover"
-> & { readingMinutes: number }
+>
 
-const { title, date, updated, tags, cover, readingMinutes } = Astro.props
+const { title, date, updated, tags, cover } = Astro.props
 const ymd = (d: Date) => formatInTimeZone(d, "Asia/Tokyo", "yyyy-MM-dd")
 const showUpdated = updated && ymd(updated) !== ymd(date)
 ---
@@ -51,7 +51,6 @@ const showUpdated = updated && ymd(updated) !== ymd(date)
         更新 <time datetime={updated.toISOString()}>{ymd(updated)}</time>
       </span>
     )}
-    <span>読了 約{readingMinutes}分</span>
   </div>
   <ul
     class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px]"

@@ -7,7 +7,6 @@ interface Props {
   image?: string
   datePublished?: string
   dateModified?: string
-  summary?: string[]
   tags?: string[]
   twitterImage?: string
   markdownUrl?: string
@@ -22,7 +21,6 @@ const {
   image = LOGO_PATH,
   datePublished,
   dateModified,
-  summary,
   tags,
   twitterImage,
   markdownUrl,
@@ -62,7 +60,6 @@ const jsonLd = isPostPage
         publisher,
         url: canonicalURL,
         description,
-        abstract: summary?.join(" "),
         keywords: tags,
         datePublished,
         dateModified: dateModified ?? datePublished
