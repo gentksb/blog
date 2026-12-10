@@ -49,11 +49,32 @@ const chapters = Astro.props.headings.filter((h) => h.depth === 2)
       class="mx-0 mt-auto mb-0 max-h-[70vh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink shadow-sheet backdrop:bg-ink/30"
       aria-label="目次"
     >
-      <div class="flex items-center justify-between border-b border-line px-4 py-3">
-        <p class="text-[13px] text-ink-subtle">目次・{chapters.length}章</p>
-        <button type="button" class="text-sm font-bold text-accent" data-top>
-          記事の先頭へ
-        </button>
+      <div class="cursor-pointer border-b border-line" data-sheet-head>
+        <div class="flex justify-center pt-2" aria-hidden="true">
+          <span class="h-1 w-10 rounded-full bg-line-strong/50"></span>
+        </div>
+        <div class="flex items-center justify-between px-4 pt-1 pb-3">
+          <button
+            type="button"
+            class="flex min-h-8 items-center gap-1 text-[13px] text-ink-subtle"
+            aria-label="目次を閉じる"
+          >
+            目次・{chapters.length}章
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <button type="button" class="text-sm font-bold text-accent" data-top>
+            記事の先頭へ
+          </button>
+        </div>
       </div>
       <ol class="overflow-y-auto py-2">
         {chapters.map((h, i) => (
@@ -101,6 +122,12 @@ const chapters = Astro.props.headings.filter((h) => h.depth === 2)
         dialog.close()
         window.scrollTo({ top: 0 })
       })
+      this.querySelector("[data-sheet-head]")!.addEventListener(
+        "click",
+        (e) => {
+          if (!(e.target as Element).closest("[data-top]")) dialog.close()
+        }
+      )
       dialog.addEventListener("click", (e) => {
         if (e.target === dialog || (e.target as Element).closest("a"))
           dialog.close()
