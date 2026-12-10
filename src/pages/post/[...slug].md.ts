@@ -4,6 +4,8 @@ import { getEntry } from "astro:content"
 import { env } from "cloudflare:workers"
 import type { APIContext } from "astro"
 import { postToMarkdown } from "@lib/postToMarkdown"
+import { pickRelatedPosts } from "@lib/relatedPosts"
+import { timeOrderPosts } from "@lib/timeOrderPosts"
 import { SITE_URL } from "~/consts"
 
 export async function GET({ params, site }: APIContext) {
@@ -40,6 +42,14 @@ export async function GET({ params, site }: APIContext) {
     title: entry.data.title,
     date: entry.data.date,
     tags: entry.data.tags,
+    updated: entry.data.updated,
+    summary: entry.data.summary,
+    related: pickRelatedPosts(timeOrderPosts, entry.data.tags, slug).map(
+      (p) => ({
+        title: p.data.title,
+        slug: p.id
+      })
+    ),
     body: entry.body,
     siteUrl,
     partnerTag

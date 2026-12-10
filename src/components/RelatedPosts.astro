@@ -1,6 +1,7 @@
 ---
+import { pickRelatedPosts } from "@lib/relatedPosts"
 import { timeOrderPosts } from "@lib/timeOrderPosts"
-import BlogPostCard from "./BlogPostCard.astro"
+import PostListItem from "./PostListItem.astro"
 
 type Props = {
   tags: string[]
@@ -9,26 +10,18 @@ type Props = {
 
 const { tags, selfSlug } = Astro.props
 
-const showPosts = timeOrderPosts
-  .filter((post) => post.id !== selfSlug)
-  .map((post) => ({
-    post,
-    score: post.data.tags.filter((t) => tags.includes(t)).length
-  }))
-  .filter(({ score }) => score > 0)
-  .sort(
-    (a, b) =>
-      b.score - a.score ||
-      b.post.data.date.valueOf() - a.post.data.date.valueOf()
-  )
-  .slice(0, 6)
-  .map(({ post }) => post)
+const showPosts = pickRelatedPosts(timeOrderPosts, tags, selfSlug)
 ---
 
-<div class="w-full">
-  <div class="mx-auto grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-    {showPosts.map((post) => (
-      <BlogPostCard {...post} />
-    ))}
-  </div>
-</div>
+{showPosts.length > 0 && (
+  <section aria-labelledby="related-heading">
+    <h2 id="related-heading" class="text-lg font-bold text-ink">
+      関連記事
+    </h2>
+    <div class="mt-2 border-t border-line">
+      {showPosts.map((post) => (
+        <PostListItem {...post} />
+      ))}
+    </div>
+  </section>
+)}

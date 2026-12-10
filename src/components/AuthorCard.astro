@@ -1,0 +1,47 @@
+---
+import { Picture } from "astro:assets"
+import authorIcon from "@images/author-icon.png"
+import { PROFILE } from "~/consts"
+---
+
+<section aria-labelledby="author-heading" class="border-t border-line pt-6">
+  <h2 id="author-heading" class="sr-only">
+    筆者
+  </h2>
+  <div class="flex items-center gap-3">
+    <Picture
+      src={authorIcon}
+      alt=""
+      class="size-12 rounded-full"
+      widths={[96]}
+      fallbackFormat="png"
+    />
+    <div>
+      <p class="font-bold text-ink">Gen</p>
+      <p class="text-[13px] text-ink-subtle">
+        幻想サイクル 著者・シクロクロス ME2
+      </p>
+    </div>
+  </div>
+  <p class="mt-3 text-[15px] leading-relaxed text-ink-muted">
+    シクロクロスを中心に、ロードバイク・MTB・グラベルを走る。パーツやケミカルのレビューでは、メンテナンス頻度や施工の手間を含めて使い続けられるかを重視して書いている。全日本選手権出場4回。
+  </p>
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <a
+      href={`https://x.com/${PROFILE.social.twitter}`}
+      class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-x px-4 text-sm font-bold text-white hover:opacity-90"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <svg
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z" />
+      </svg>
+      @{PROFILE.social.twitter} をフォロー
+    </a>
+  </div>
+</section>

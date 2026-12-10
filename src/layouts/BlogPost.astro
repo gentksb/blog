@@ -1,13 +1,16 @@
 ---
 import { getImage } from "astro:assets"
 import type { CollectionEntry } from "astro:content"
-import BlogTitle from "@components/BlogTitle.astro"
-import CollapsibleToc from "@components/CollapsibleToc.astro"
+import ArticleHeader from "@components/ArticleHeader.astro"
+import AuthorCard from "@components/AuthorCard.astro"
 import StickyToc from "@components/jsx/StickyToc"
+import KeyPoints from "@components/KeyPoints.astro"
 import RelatedPosts from "@components/RelatedPosts.astro"
+import SectionBar from "@components/SectionBar.astro"
 import Share from "@components/Share.astro"
 import StorefrontCard from "@components/StorefrontCard.astro"
 import type { MarkdownHeading } from "astro"
+import { readingMinutes } from "@lib/readingTime"
 import { formatInTimeZone } from "date-fns-tz"
 import { SITE_TITLE } from "~/consts"
 import Layout from "./Layout.astro"
@@ -18,10 +21,15 @@ type Props = CollectionEntry<"post"> & {
   markdownUrl?: string
 }
 
-const { title, date, cover, tags } = Astro.props.data
-const { id, description, headings, markdownUrl } = Astro.props
+const { title, date, updated, cover, tags, summary } = Astro.props.data
+const { id, body, description, headings, markdownUrl } = Astro.props
 // cloudflare上ではタイムゾーンが日本時間になる保証がないため、明示的に指定する
 const publishedDate = formatInTimeZone(date, "Asia/Tokyo", "yyyy-MM-dd")
+const modifiedDate = formatInTimeZone(
+  updated ?? date,
+  "Asia/Tokyo",
+  "yyyy-MM-dd"
+)
 const twitterOgpImageUrl = `${Astro.url}twitter-og.png`
 
 // ogp画像はURLが変更されないようにオリジナルを取得する
@@ -38,58 +46,54 @@ const ogpOriginalImageUrl =
 <Layout
   title={`${title} | ${SITE_TITLE}`}
   datePublished={publishedDate}
+  dateModified={modifiedDate}
+  summary={summary}
+  tags={tags}
   image={ogpOriginalImageUrl ?? ogpStaticImage?.src}
   description={description.trim()}
   twitterImage={twitterOgpImageUrl}
   markdownUrl={markdownUrl}
-  bodyBackground="bg-white"
+  bodyBackground="bg-surface"
 >
-  <!-- デスクトップビューで2カラムレイアウト -->
   <div class="flex gap-8">
-    <!-- メインコンテンツ -->
     <div class="min-w-0 flex-1">
-      <div class="mb-8">
-        <article data-pagefind-body>
-          <BlogTitle
-            title={title}
-            cover={cover}
-            date={date}
-            tags={tags}
-            id={id}
-          />
-          <div class="p-6">
-            <!-- 折りたたみ可能な目次（モバイル/タブレット向け） -->
-            <div class="xl:hidden">
-              <CollapsibleToc headings={headings} />
-            </div>
-
-            <div class="mx-auto prose max-w-[40rem] text-stone-800 md:text-article md:leading-[2] md:tracking-[0.015em] prose-p:mb-6 prose-p:leading-relaxed md:prose-p:mb-8 md:prose-p:leading-[2] [&_.twitter-tweet]:mx-auto [&_iframe]:mx-auto [&_iframe]:max-w-full">
-              <slot />
-            </div>
-
-            <!-- シェアボタンエリア -->
-            <div class="mt-8 border-t border-stone-200 py-4">
-              <Share url={Astro.url.href} title={title} />
-            </div>
-
-            <!-- 愛用機材ストアフロント導線 -->
-            <div class="mt-4">
-              <StorefrontCard />
-            </div>
+      <article data-pagefind-body>
+        <ArticleHeader
+          title={title}
+          date={date}
+          updated={updated}
+          tags={tags}
+          cover={cover}
+          readingMinutes={readingMinutes(body ?? "")}
+        />
+        <div class="px-4 pt-8 md:px-6">
+          <KeyPoints summary={summary} headings={headings} />
+          <div
+            data-article-body
+            class="mx-auto prose max-w-[40rem] text-ink md:text-article md:tracking-[0.015em] prose-p:mb-6 prose-p:leading-[1.85] md:prose-p:mb-8 md:prose-p:leading-[2] [&_.twitter-tweet]:mx-auto [&_iframe]:mx-auto [&_iframe]:max-w-full"
+          >
+            <slot />
           </div>
-        </article>
-      </div>
+        </div>
+      </article>
 
-      <!-- 関連記事 -->
-      <div class="my-8 px-3 sm:px-0">
-        <h2 class="mb-4 text-xl font-bold">関連記事</h2>
+      <aside
+        class="mx-auto mt-12 mb-8 max-w-[40rem] space-y-10 px-4 md:px-0"
+        aria-label="記事の関連情報"
+        data-pagefind-ignore
+      >
+        <div class="border-t border-line pt-4">
+          <Share url={Astro.url.href} title={title} />
+        </div>
+        <AuthorCard />
+        <StorefrontCard />
         <RelatedPosts tags={tags} selfSlug={id} />
-      </div>
+      </aside>
     </div>
 
-    <!-- 右カラム（デスクトップのみ） -->
     <aside class="hidden w-64 shrink-0 xl:block" aria-label="目次">
       <StickyToc client:load headings={headings} />
     </aside>
   </div>
+  <SectionBar headings={headings} />
 </Layout>
