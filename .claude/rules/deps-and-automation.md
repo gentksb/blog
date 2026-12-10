@@ -7,7 +7,6 @@ paths:
   - ".github/workflows/**"
   - "src/lib/mergeSchedule.ts"
   - "cloudflare.config.ts"
-  - "wrangler.jsonc"
 ---
 
 # 予約マージの起動経路

@@ -14,7 +14,7 @@ Cloudflare Workers + Static Assets (w/ KV)
 
 ```bash
 # Setup authentication
-npx wrangler login
+pnpm exec cf auth login
 
 # Development server (Astro only)
 pnpm dev
@@ -24,18 +24,23 @@ pnpm dev:cf
 
 # Build
 pnpm build
-
-# Deploy
-wrangler deploy
 ```
+
+Deployment runs on Cloudflare via the GitHub repository integration. Do not deploy from a local machine.
 
 ### Environment Variables
 
-See `wrangler.jsonc` (`secrets.required`) for the canonical list of required secrets.
+See `secrets` in `cloudflare.config.ts` for the canonical list of required secrets. For local development, put them in `.dev.vars`.
 
 ## Operation
 
-Delete OGP caches: <https://developers.cloudflare.com/kv/platform/kv-commands/#delete-2>
+### KVキャッシュの全削除
+
+本番の `OGP_DATASTORE` / `PAAPI_DATASTORE` のキーを全件削除する。実行前に件数を表示して確認を求める。`jq` と `cf auth login` 済みの環境が必要。
+
+```bash
+script/clear_kv_cache.sh OGP_DATASTORE
+```
 
 ## Maintenance Tools
 
@@ -46,7 +51,7 @@ Delete OGP caches: <https://developers.cloudflare.com/kv/platform/kv-commands/#d
 **実行方法**:
 
 ```bash
-./resize_images.sh
+script/resize_images.sh
 ```
 
 **処理内容**:

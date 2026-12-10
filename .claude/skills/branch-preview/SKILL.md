@@ -39,7 +39,7 @@ playwright-cli close
 
 ## ステップ4: Workers 実行ログ確認（動的機能のデバッグ時）
 
-`wrangler tail` は Preview に対応していない。Cloudflare Dashboard の Workers > blog > Previews から対象の Preview を開き、Observability タブでログとトレースを見る。
+Cloudflare Dashboard の Workers > blog > Previews から対象の Preview を開き、Observability タブでログとトレースを見る。
 
 ## 参考
 

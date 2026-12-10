@@ -1,13 +1,13 @@
 # プレビュー環境の特性
 
-Worker Previews は本番の設定を引き継がず、`wrangler.jsonc` の `previews` ブロックの値で動く。
+Worker Previews は本番の設定を引き継がず、`cloudflare.config.ts` の `ctx.isPreview` 分岐の値で動く。
 
 ## KV
 
-| バインディング    | Preview                                                       | ローカル（`pnpm dev`） |
-| ----------------- | ------------------------------------------------------------- | ---------------------- |
-| `OGP_DATASTORE`   | Preview専用（`blog-OGP_DATASTORE-previews`）を全Previewで共有 | `preview_id`           |
-| `PAAPI_DATASTORE` | 本番と共有                                                    | `preview_id`           |
+| バインディング    | Preview                                                       | ローカル（`pnpm dev`）                     |
+| ----------------- | ------------------------------------------------------------- | ------------------------------------------ |
+| `OGP_DATASTORE`   | Preview専用（`blog-OGP_DATASTORE-previews`）を全Previewで共有 | ローカル模擬（`.cloudflare/state` に保存） |
+| `PAAPI_DATASTORE` | 本番と共有                                                    | ローカル模擬（`.cloudflare/state` に保存） |
 
 PAAPIを本番と共有するのは、空のキャッシュから Creators API を呼ぶと 429 が増えるため。キャッシュ形式を変えるPRでは、Previewが本番のPAAPIキャッシュへ書き込む点に注意する。
 
@@ -19,7 +19,6 @@ PAAPIを本番と共有するのは、空のキャッシュから Creators API �
 ## Previewで動かないもの
 
 - Cron Triggers（予約マージの判定）
-- `wrangler tail`
 
 ## 環境識別
 
