@@ -21,6 +21,7 @@ Reactは `src/components/jsx/share.tsx` と `StickyToc.tsx` の2つだけ。他�
 - `workers.md` — vitestとWorkerの制約、`session: false`、`placement.region`、AIエージェント向けMarkdown配信
 - `deps-and-automation.md` — 予約マージの起動経路、依存更新の判定、pnpmのバージョン管理
 - `knip.md` — `knip.json` の除外設定の判断材料
+- `design-system.md` — デザインシステムArtifactの所在、コードとの対応表、UI変更時の更新手順
 
 ## タグと URL
 
