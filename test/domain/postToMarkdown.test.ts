@@ -239,6 +239,17 @@ test("updated があると frontmatter に updated を出力し、なければ�
   )
 })
 
+test("date と updated は日本時間の日付で出力する", () => {
+  const result = postToMarkdown({
+    ...BASE_INPUT,
+    body: "本文",
+    date: new Date("2015-12-28T15:15:00Z"),
+    updated: new Date("2016-01-03T16:00:00Z")
+  })
+  expect(result).toContain("date: 2015-12-29")
+  expect(result).toContain("updated: 2016-01-04")
+})
+
 test("frontmatter に author を出力する", () => {
   expect(postToMarkdown({ ...BASE_INPUT, body: "本文" })).toContain(
     "author: Gen"

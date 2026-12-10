@@ -1,3 +1,4 @@
+import { formatInTimeZone } from "date-fns-tz"
 import { DIRECTIVES, type DirectiveName } from "./directives"
 
 // :::positive ... ::: の1ブロック。ディレクティブ名はレジストリから生成する。
@@ -134,8 +135,8 @@ export const postToMarkdown = (input: PostToMarkdownInput): string => {
   // タイトルのダブルクォートをエスケープ
   const escapedTitle = title.replace(/"/g, '\\"')
 
-  // 日付フォーマット YYYY-MM-DD
-  const dateStr = date.toISOString().slice(0, 10)
+  const ymd = (d: Date) => formatInTimeZone(d, "Asia/Tokyo", "yyyy-MM-dd")
+  const dateStr = ymd(date)
 
   // タグリスト
   const tagsStr = tags.join(", ")
@@ -147,7 +148,7 @@ export const postToMarkdown = (input: PostToMarkdownInput): string => {
 title: "${escapedTitle}"
 date: ${dateStr}
 tags: [${tagsStr}]
-${updated ? `updated: ${updated.toISOString().slice(0, 10)}\n` : ""}author: Gen
+${updated ? `updated: ${ymd(updated)}\n` : ""}author: Gen
 url: ${siteBase}post/${slug}/
 ---`
 
