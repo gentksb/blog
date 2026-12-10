@@ -1,3 +1,4 @@
+import { watchActiveHeading } from "@lib/activeHeading"
 import { getIndentClass } from "@lib/headings"
 import { useEffect, useMemo, useState } from "react"
 
@@ -20,50 +21,14 @@ export default function StickyToc({ headings }: Props) {
     [headings]
   )
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // 交差している要素のみを抽出
-        const intersectingEntries = entries.filter(
-          (entry) => entry.isIntersecting
-        )
-
-        if (intersectingEntries.length > 0) {
-          // 複数の見出しが同時に交差する場合、最も上の見出しを選択
-          const topEntry = intersectingEntries.reduce((prev, current) => {
-            const prevTop = prev.boundingClientRect.top
-            const currentTop = current.boundingClientRect.top
-            return currentTop < prevTop ? current : prev
-          })
-
-          setActiveId(topEntry.target.id)
-        }
-      },
-      {
-        rootMargin: "-20% 0% -35% 0%",
-        threshold: 1
-      }
-    )
-
-    // すべての見出し要素を監視
-    const headingElements = filteredHeadings.map((heading) =>
-      document.getElementById(heading.slug)
-    )
-
-    headingElements.forEach((element) => {
-      if (element) {
-        observer.observe(element)
-      }
-    })
-
-    return () => {
-      headingElements.forEach((element) => {
-        if (element) {
-          observer.unobserve(element)
-        }
-      })
-    }
-  }, [filteredHeadings])
+  useEffect(
+    () =>
+      watchActiveHeading(
+        filteredHeadings.map((h) => h.slug),
+        setActiveId
+      ),
+    [filteredHeadings]
+  )
 
   if (filteredHeadings.length === 0) {
     return null
@@ -74,8 +39,8 @@ export default function StickyToc({ headings }: Props) {
       className="sticky top-24 hidden xl:block"
       aria-labelledby="toc-heading"
     >
-      <div className="mb-4 border-b border-gray-200 pb-2">
-        <h2 id="toc-heading" className="text-sm font-bold text-gray-700">
+      <div className="mb-4 border-b border-line pb-2">
+        <h2 id="toc-heading" className="text-sm font-bold text-ink-muted">
           目次
         </h2>
       </div>
@@ -86,10 +51,10 @@ export default function StickyToc({ headings }: Props) {
             <li key={heading.slug} className={getIndentClass(heading.depth)}>
               <a
                 href={`#${heading.slug}`}
-                className={`block transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                className={`block transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isActive
-                    ? "font-semibold text-primary"
-                    : "text-stone-400 hover:text-primary"
+                    ? "font-semibold text-accent"
+                    : "text-ink-subtle hover:text-accent"
                 }`}
                 aria-current={isActive ? "location" : undefined}
               >

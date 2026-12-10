@@ -223,3 +223,44 @@ test("コードフェンス外は変換される、フェンス内は変換さ�
   expect(result).not.toContain("> 😊")
   expect(result).not.toContain("img.jpg")
 })
+
+// === 要約・更新日・関連記事 ===
+
+test("summary があると本文の前に要点セクションを出力する", () => {
+  const result = postToMarkdown({
+    ...BASE_INPUT,
+    body: "本文",
+    summary: ["要点A", "要点B"]
+  })
+  expect(result).toContain("## この記事の要点\n\n- 要点A\n- 要点B\n\n本文")
+})
+
+test("updated があると frontmatter に updated を出力し、なければ出力しない", () => {
+  expect(
+    postToMarkdown({
+      ...BASE_INPUT,
+      body: "本文",
+      updated: new Date("2014-01-05")
+    })
+  ).toContain("updated: 2014-01-05")
+  expect(postToMarkdown({ ...BASE_INPUT, body: "本文" })).not.toContain(
+    "updated:"
+  )
+})
+
+test("frontmatter に author を出力する", () => {
+  expect(postToMarkdown({ ...BASE_INPUT, body: "本文" })).toContain(
+    "author: Gen"
+  )
+})
+
+test("related があると末尾に絶対URLの関連記事リストを出力する", () => {
+  const result = postToMarkdown({
+    ...BASE_INPUT,
+    body: "本文",
+    related: [{ title: "別記事", slug: "2020/01/other" }]
+  })
+  expect(result).toMatch(
+    /## 関連記事\n\n- \[別記事\]\(https:\/\/blog\.gensobunya\.net\/post\/2020\/01\/other\/\)\n$/
+  )
+})

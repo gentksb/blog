@@ -1,0 +1,88 @@
+---
+import { Picture } from "astro:assets"
+import type { CollectionEntry } from "astro:content"
+import { formatInTimeZone } from "date-fns-tz"
+
+type Props = Pick<
+  CollectionEntry<"post">["data"],
+  "title" | "date" | "updated" | "tags" | "cover"
+> & { readingMinutes: number }
+
+const { title, date, updated, tags, cover, readingMinutes } = Astro.props
+const ymd = (d: Date) => formatInTimeZone(d, "Asia/Tokyo", "yyyy-MM-dd")
+const showUpdated = updated && ymd(updated) !== ymd(date)
+---
+
+<header
+  class="px-4 pt-4 md:px-6 md:pt-6"
+  data-pagefind-meta={`date:${formatInTimeZone(date, "Asia/Tokyo", "yyyy/M/d")}`}
+>
+  <nav
+    aria-label="パンくずリスト"
+    class="text-[13px] text-ink-muted"
+    data-pagefind-ignore
+  >
+    <ol class="flex flex-wrap gap-x-1">
+      <li>
+        <a href="/" class="hover:text-accent">
+          ホーム
+        </a>
+        <span aria-hidden="true"> ›</span>
+      </li>
+      <li>
+        <a href={`/tag/${tags[0]}/1`} class="hover:text-accent">
+          {tags[0]}
+        </a>
+      </li>
+    </ol>
+  </nav>
+  <h1 class="mt-2 text-[22px] leading-normal font-bold text-ink md:text-3xl md:leading-[1.45]">
+    {title}
+  </h1>
+  <div
+    class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-ink-subtle"
+    data-pagefind-ignore
+  >
+    <span>
+      公開 <time datetime={date.toISOString()}>{ymd(date)}</time>
+    </span>
+    {showUpdated && (
+      <span>
+        更新 <time datetime={updated.toISOString()}>{ymd(updated)}</time>
+      </span>
+    )}
+    <span>読了 約{readingMinutes}分</span>
+  </div>
+  <ul
+    class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px]"
+    aria-label="タグ"
+    data-pagefind-ignore
+  >
+    {tags.map((tag) => (
+      <li>
+        <a href={`/tag/${tag}/1`} class="text-accent hover:underline">
+          #{tag}
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="mt-3 text-xs text-ink-subtle" data-pagefind-ignore>
+    記事内にアフィリエイトリンクを含む場合があります
+  </p>
+</header>
+{cover && (
+  <div class="mt-4 aspect-video w-full bg-surface-muted md:mt-6 md:px-6">
+    <Picture
+      src={cover}
+      alt=""
+      formats={["webp"]}
+      quality={30}
+      widths={[640, 768, 1024]}
+      sizes="(min-width: 1024px) 1024px, 100vw"
+      class="size-full object-cover md:rounded-lg"
+      loading="eager"
+      fetchpriority="high"
+      fallbackFormat="jpeg"
+    />
+  </div>
+)}

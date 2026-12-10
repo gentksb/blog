@@ -38,6 +38,9 @@ interface PostToMarkdownInput {
   body: string
   siteUrl: string // 例 "https://blog.gensobunya.net/"
   partnerTag: string // 空文字なら ?tag= を付けない
+  updated?: Date
+  summary?: string[]
+  related?: { title: string; slug: string }[]
 }
 
 /**
@@ -117,7 +120,18 @@ const compressBlankLines = (text: string): string => {
 }
 
 export const postToMarkdown = (input: PostToMarkdownInput): string => {
-  const { slug, title, date, tags, body, siteUrl, partnerTag } = input
+  const {
+    slug,
+    title,
+    date,
+    tags,
+    body,
+    siteUrl,
+    partnerTag,
+    updated,
+    summary,
+    related
+  } = input
 
   // タイトルのダブルクォートをエスケープ
   const escapedTitle = title.replace(/"/g, '\\"')
@@ -135,8 +149,18 @@ export const postToMarkdown = (input: PostToMarkdownInput): string => {
 title: "${escapedTitle}"
 date: ${dateStr}
 tags: [${tagsStr}]
+${updated ? `updated: ${updated.toISOString().slice(0, 10)}\n` : ""}author: Gen
 url: ${siteBase}post/${slug}/
 ---`
+
+  const summarySection =
+    summary && summary.length > 0
+      ? `## この記事の要点\n\n${summary.map((s) => `- ${s}`).join("\n")}\n\n`
+      : ""
+  const relatedSection =
+    related && related.length > 0
+      ? `\n## 関連記事\n\n${related.map((r) => `- [${r.title}](${siteBase}post/${r.slug}/)`).join("\n")}\n`
+      : ""
 
   // フェンスで分割して変換
   const segments = splitByCodeFences(body)
@@ -153,5 +177,5 @@ url: ${siteBase}post/${slug}/
   // 空行圧縮 → trim → 末尾改行
   const body_result = compressBlankLines(transformed).trim() + "\n"
 
-  return `${frontmatter}\n\n${body_result}`
+  return `${frontmatter}\n\n${summarySection}${body_result}${relatedSection}`
 }

@@ -3,6 +3,18 @@ import { isAiAgentRequest, postMarkdownPathFor } from "./lib/aiAgent"
 import { runMergeSchedule } from "./lib/mergeSchedule"
 import { postLogToSlack } from "./server/services/postLogToSlack"
 
+const withMarkdownLink = (response: Response, mdPath: string): Response => {
+  if (
+    !response.ok ||
+    !response.headers.get("content-type")?.includes("text/html")
+  ) {
+    return response
+  }
+  const headers = new Headers(response.headers)
+  headers.append("link", `<${mdPath}>; rel="alternate"; type="text/markdown"`)
+  return new Response(response.body, { status: response.status, headers })
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "GET" || request.method === "HEAD") {
@@ -29,6 +41,7 @@ export default {
           }
           // .md生成に失敗した場合は通常のHTMLにフォールバック
         }
+        return withMarkdownLink(await handle(request, env, ctx), mdPath)
       }
     }
     return handle(request, env, ctx)

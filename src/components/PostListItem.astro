@@ -1,0 +1,35 @@
+---
+import { Picture } from "astro:assets"
+import type { CollectionEntry } from "astro:content"
+import { formatInTimeZone } from "date-fns-tz"
+
+type Props = CollectionEntry<"post">
+const post = Astro.props
+---
+
+<a
+  href={`/post/${post.id}/`}
+  class="group flex items-start gap-4 border-b border-line py-4"
+>
+  <div class="min-w-0 flex-1">
+    <p class="leading-snug font-bold text-ink group-hover:text-accent">
+      {post.data.title}
+    </p>
+    <p class="mt-1 text-[13px] text-ink-subtle">
+      <time datetime={post.data.date.toISOString()}>
+        {formatInTimeZone(post.data.date, "Asia/Tokyo", "yyyy-MM-dd")}
+      </time>
+    </p>
+  </div>
+  {post.data.cover && (
+    <Picture
+      src={post.data.cover}
+      alt=""
+      class="aspect-[4/3] w-[88px] shrink-0 rounded-md bg-surface-muted object-cover"
+      formats={["webp"]}
+      widths={[176]}
+      quality={50}
+      fallbackFormat="jpeg"
+    />
+  )}
+</a>
