@@ -1,7 +1,6 @@
 import { defineMdastPlugin } from "satteri"
 import type {
   LeafDirective,
-  MdastTarget,
   MdastVisitorContext,
   MdxJsxFlowElement,
   TextDirective
@@ -10,11 +9,6 @@ import type {
 import { DIRECTIVES, isDirectiveName } from "../lib/directives"
 
 type PhrasingContent = TextDirective["children"][number]
-
-const isInlineDirective = (
-  node: Readonly<MdastTarget>
-): node is TextDirective | LeafDirective =>
-  node.type === "textDirective" || node.type === "leafDirective"
 
 const restoreDescendants = (
   node: PhrasingContent,
@@ -61,17 +55,6 @@ const restoreAsText = (
   ]
 }
 
-// 外側のディレクティブを置換した時点で内側への変換は破棄されるため、内側は外側の復元でまとめて処理する
-const isInsideInlineDirective = (
-  node: Readonly<MdastTarget>,
-  ctx: MdastVisitorContext
-): boolean => {
-  for (let p = ctx.parent(node); p; p = ctx.parent(p)) {
-    if (isInlineDirective(p)) return true
-  }
-  return false
-}
-
 export function directiveComponentPlugin() {
   return defineMdastPlugin({
     name: "directive-components",
@@ -86,12 +69,9 @@ export function directiveComponentPlugin() {
         children: node.children
       } satisfies MdxJsxFlowElement
     },
-    // satteri の directive 機能はテキスト・リーフディレクティブだけを無効化できない。
-    // 本文中の 1:30 や 12:00 が `:30` `:00` として解析され表示から消えるため、原文へ戻す
-    textDirective(node, ctx) {
-      if (isInsideInlineDirective(node, ctx)) return
-      ctx.replaceNode(node, restoreAsText(node, ctx))
-    },
+    // satteri の directive 機能はリーフディレクティブだけを無効化できない。
+    // 行頭の `::name` が段落ごと表示から消えるため、原文へ戻す。
+    // テキストディレクティブ（本文中の 1:30 や 12:00）は @astrojs/markdown-satteri 0.5.0 以降が原文へ戻す
     leafDirective(node, ctx) {
       return { type: "paragraph", children: restoreAsText(node, ctx) }
     }
