@@ -12,7 +12,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "^24.21.0",
+      "version": "^24.24.0",
       "onFail": "download"
     }
   },
@@ -32,9 +32,9 @@
     "@astrojs/cloudflare": "15.0.0-beta.6",
     "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/mdx": "^8.1.6",
-    "@astrojs/react": "^7.1.9",
+    "@astrojs/react": "^7.1.10",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@braintree/sanitize-url": "^7.1.2",
     "@cf-wasm/og": "^0.5.0",
     "@tailwindcss/typography": "^0.5.20",
@@ -51,14 +51,14 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/compiler-rs": "^0.5.3",
-    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@tailwindcss/vite": "^4.3.5",
     "@textlint-ja/textlint-rule-no-filler": "^1.1.1",
-    "@types/node": "^24.19.2",
-    "cf": "^1.0.0",
-    "knip": "^6.52.0",
+    "@types/node": "^24.19.5",
+    "cf": "^1.1.0",
+    "knip": "^6.55.0",
     "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "tailwindcss": "^4.3.5",
     "textlint": "^16.1.4",
