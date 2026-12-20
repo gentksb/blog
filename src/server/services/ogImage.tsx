@@ -199,7 +199,9 @@ async function createImageResponse(
             fontSize: "72px",
             lineHeight: "72px",
             textAlign: "center",
-            textWrap: "pretty",
+            // satori 0.65 の pretty は最終行が1単語のときしか組み直さず、日本語の2〜4文字だけの最終行が残る。
+            // wordBreak: keep-all は単語単位で折り返すが、読点が行頭に来るため使わない
+            textWrap: "balance",
             fontFamily: fontName
           }}
         >
