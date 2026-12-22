@@ -34,3 +34,8 @@ knip のプラグインが追加する entry もある。Astro プラグイン�
 
 - `@textlint/textlint-plugin-markdown`:
   `.textlintrc` の `plugins` で `@textlint/markdown` として参照されるが、実体は `textlint` 本体の依存に同梱されており package.json には直接書かない。除外しないと Unlisted dependencies として報告され `pnpm lint:unused` が exit 1 になる。package.json へ直接足すと textlint 本体とバージョンが二重管理になるため、こちらで除外する
+
+## ignoreBinaries
+
+- `op`:
+  `pnpm dev:op` が使う1Password CLI。npmパッケージではなくOSへ別途インストールするため、package.json の依存に書けない。除外しないと Unlisted binaries として報告され `pnpm lint:unused` が exit 1 になる

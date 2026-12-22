@@ -28,5 +28,6 @@
     "textlint-rule-no-todo",
     "textlint-rule-preset-jtf-style"
   ],
+  "ignoreBinaries": ["op"],
   "ignoreExportsUsedInFile": true
 }
