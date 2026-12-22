@@ -30,7 +30,28 @@ Deployment runs on Cloudflare via the GitHub repository integration. Do not depl
 
 ### Environment Variables
 
-See `secrets` in `cloudflare.config.ts` for the canonical list of required secrets. For local development, put them in `.dev.vars`.
+See `secrets` in `cloudflare.config.ts` for the canonical list of secrets.
+
+`pnpm dev` and `pnpm test:light` work without any secrets. Amazon cards then link to the product page without its name or image.
+
+To render Amazon cards or run `pnpm test` locally, pass these as environment variables:
+
+- `CREATORS_CREDENTIAL_ID`
+- `CREATORS_CREDENTIAL_SECRET`
+- `CREATORS_CREDENTIAL_VERSION`
+- `PARTNER_TAG`
+
+For example, with the 1Password CLI, keep an env file containing only `op://` secret references outside this repository. This repository is public, so do not commit that file.
+
+```bash
+op run --env-file=<path to the reference file> -- pnpm dev
+
+# Calls the real Amazon API
+mkdir -p dist/client
+op run --env-file=<path to the reference file> -- pnpm test
+```
+
+If `.dev.vars` exists, only its contents are used and environment variables are ignored. Remove it before passing secrets as environment variables.
 
 ## Operation
 
