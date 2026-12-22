@@ -19,6 +19,7 @@
   "scripts": {
     "dev": "pnpm astro dev",
     "dev:cf": "cf build && astro preview",
+    "dev:op": "op run --env-file=op.env -- pnpm dev",
     "build": "cf build",
     "test": "pnpm typegen && vitest run",
     "test:light": "pnpm typegen && mkdir -p dist/client && vitest run --exclude \"**/*.credentialed.test.ts\"",
