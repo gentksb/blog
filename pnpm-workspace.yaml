@@ -10,7 +10,7 @@ update:
   ignoreDeps:
     # major を devEngines.runtime の Node major に合わせる。Node 本体を上げる変更で同時に上げる。
     - "@types/node"
-    # devEngines.runtime の Node 本体。pnpm 11 は devDependencies として扱い outdated に出す。
+    # devEngines.runtime の Node 本体。pnpm は devDependencies として扱い outdated に出す。
     - "node"
 
 # 一覧にない依存がビルドスクリプトを持つと pnpm install が ERR_PNPM_IGNORED_BUILDS で失敗する。
