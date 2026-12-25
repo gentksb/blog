@@ -68,10 +68,34 @@ const PLACEHOLDER_TEMPLATE = `<li class="hit hit-loading" aria-hidden="true">
 </Layout>
 
 <script>
+  import { normalizeSearchTerm } from "@lib/normalizeSearchTerm"
+
+  interface SearchInstance {
+    on(event: "search", callback: (term: string) => void): void
+    triggerSearch(term: string): void
+  }
+
+  interface PagefindWindow {
+    PagefindComponents: {
+      getInstanceManager(): { getInstance(name: string): SearchInstance }
+    }
+  }
+
   const params = new URLSearchParams(location.search)
-  const initialTerm = params.get("q")?.trim() ?? ""
+  const initialTerm = normalizeSearchTerm(params.get("q")?.trim() ?? "")
 
   await customElements.whenDefined("pagefind-input")
+
+  const instance = (
+    window as unknown as PagefindWindow
+  ).PagefindComponents.getInstanceManager().getInstance("default")
+  instance.on("search", (term) => {
+    const normalized = normalizeSearchTerm(term)
+    if (normalized === term) return
+    // search イベントは元の語の検索開始より先に届く。同期で呼ぶと元の語の検索が後になり、その結果が表示される
+    queueMicrotask(() => instance.triggerSearch(normalized))
+  })
+
   const input = document.querySelector<HTMLInputElement>("pagefind-input input")
   if (input) {
     if (initialTerm) {
@@ -86,7 +110,7 @@ const PLACEHOLDER_TEMPLATE = `<li class="hit hit-loading" aria-hidden="true">
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         const url = new URL(location.href)
-        const term = input.value.trim()
+        const term = normalizeSearchTerm(input.value.trim())
         if (term) url.searchParams.set("q", term)
         else url.searchParams.delete("q")
         history.replaceState(null, "", url)
