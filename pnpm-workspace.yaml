@@ -1,9 +1,5 @@
 minimumReleaseAge: 1440
 
-peerDependencyRules:
-  allowedVersions:
-    "astro-pagefind>astro": "7"
-
 update:
   # pnpm outdated に出さないパッケージ。range 内の patch / minor は pnpm update で上がり続ける。
   # エントリには major を上げない理由と解除条件を書く。
