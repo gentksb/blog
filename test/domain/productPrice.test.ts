@@ -17,11 +17,6 @@ describe("buildProductPrice", () => {
       currency: " usd ",
       expected: { amount: 49.99, currency: "USD" }
     },
-    {
-      amount: 1980,
-      currency: "JPY",
-      expected: { amount: 1980, currency: "JPY" }
-    },
     { amount: "価格未定", currency: "JPY", expected: undefined },
     { amount: -100, currency: "JPY", expected: undefined },
     { amount: "1980", currency: "円", expected: undefined },

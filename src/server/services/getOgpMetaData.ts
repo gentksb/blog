@@ -1,5 +1,6 @@
 import { sanitizeUrl } from "@braintree/sanitize-url"
 import type { OgpData } from "@type/ogpData-type"
+import { decodeHtmlEntities } from "../../lib/decodeHtmlEntities"
 import { parseRetryAfter } from "../domain/ogpFailurePolicy"
 import {
   buildProductPrice,
@@ -28,6 +29,18 @@ const OGP_FETCH_HEADERS = {
   Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
   "Accept-Language": "ja,en;q=0.8"
 }
+
+// HTMLRewriter は属性値もテキストも文字参照を復号せずに返す
+const contentOf = (element: Element): string | undefined => {
+  const content = element.getAttribute("content")
+  return content === null ? undefined : decodeHtmlEntities(content)
+}
+
+const toAbsoluteUrl = (
+  url: string | undefined,
+  base: string
+): string | undefined =>
+  url && URL.canParse(url, base) ? new URL(url, base).href : url
 
 const parseOgpTags = async (href: string): Promise<OgpData> => {
   const startedAt = Date.now()
@@ -77,16 +90,19 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
       element(element) {
         switch (element.getAttribute("property")) {
           case "og:title":
-            result.ogpTitle = element.getAttribute("content") ?? undefined
+            result.ogpTitle = contentOf(element)
             break
           case "og:description":
-            result.ogpDescription = element.getAttribute("content") ?? undefined
+            result.ogpDescription = contentOf(element)
             break
           case "og:image":
-            result.ogpImageUrl = element.getAttribute("content") ?? undefined
+            result.ogpImageUrl = toAbsoluteUrl(
+              contentOf(element),
+              httpResponse.url || href
+            )
             break
           case "og:site_name":
-            result.ogpSiteName = element.getAttribute("content") ?? undefined
+            result.ogpSiteName = contentOf(element)
             break
           // EC サイトが出力する OGP 拡張の価格メタタグ（Shopify 等）
           case "product:price:amount":
@@ -104,7 +120,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
           element.getAttribute("name") === "description" &&
           !result.ogpDescription
         ) {
-          result.ogpDescription = element.getAttribute("content") ?? undefined
+          result.ogpDescription = contentOf(element)
         }
       }
     })
@@ -114,7 +130,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
         titleBuffer += text.text
         if (text.lastInTextNode) {
           if (!result.ogpTitle) {
-            result.ogpTitle = titleBuffer
+            result.ogpTitle = decodeHtmlEntities(titleBuffer)
           }
           titleBuffer = ""
         }
@@ -142,8 +158,8 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
       }
     })
 
-    await rewriter.transform(httpResponse).arrayBuffer()
-    // transformではなく抽出だが、一度Streamを動かさないと機能しないため、arrayBuffer()を使っている
+    // Streamを最後まで動かさないとハンドラーが呼ばれない。変換後の本文は使わないため、溜めずに読み捨てる
+    await rewriter.transform(httpResponse).body?.pipeTo(new WritableStream())
 
     // JSON-LD (schema.org Product) から価格が取れなかった場合のみ価格メタタグにフォールバック
     if (!result.productPrice) {

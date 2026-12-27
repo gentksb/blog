@@ -55,10 +55,24 @@ export interface AmazonAdapter {
   getProductInfo: (asin: string) => Promise<AmazonProductResult>
   getCached: (asin: string) => Promise<CreatorsApiItemsResponse | null>
   cacheResult: (asin: string, data: CreatorsApiItemsResponse) => Promise<void>
-  logError: (message: string, url: string) => Promise<void>
+  cacheFailure: (asin: string, data: CreatorsApiItemsResponse) => Promise<void>
+  notifyFailure: (asin: string, message: string, url: string) => Promise<void>
 }
 
 const HOUR = 60 * 60
+/** 商品を返せない応答の保持時間。APIの一時的な障害も含み得るため、成功時より短くする */
+const FAILURE_CACHE_TTL_SECONDS = HOUR
+/** 同じ失敗を再び通知するまでの時間 */
+const NOTICE_INTERVAL_SECONDS = 24 * HOUR
+
+/**
+ * 通知の重複を判定するKVキー。
+ * 認証エラーなどHTTPエラーは全カードで同時に起きるため、ASINではなくステータスでまとめる
+ */
+const noticeKeyFor = (asin: string, message: string): string => {
+  const httpError = message.match(/^[\w ]+: \d{3}\b/)?.[0]
+  return `_amazon_notice_${httpError ?? asin}`
+}
 const PRODUCT_CACHE_TTL_MIN_SECONDS = 12 * HOUR
 const PRODUCT_CACHE_TTL_MAX_SECONDS = 24 * HOUR
 
@@ -124,8 +138,22 @@ export const createAmazonAdapter = (deps: {
       await deps.cache.put(asin, data, productCacheTtlSeconds())
     },
 
-    async logError(message: string, url: string): Promise<void> {
+    async cacheFailure(
+      asin: string,
+      data: CreatorsApiItemsResponse
+    ): Promise<void> {
+      await deps.cache.put(asin, data, FAILURE_CACHE_TTL_SECONDS)
+    },
+
+    async notifyFailure(
+      asin: string,
+      message: string,
+      url: string
+    ): Promise<void> {
+      const key = noticeKeyFor(asin, message)
+      if (await deps.kv.get(key)) return
       await deps.logger.logError(message, url)
+      await deps.kv.put(key, "1", { expirationTtl: NOTICE_INTERVAL_SECONDS })
     }
   }
 }
