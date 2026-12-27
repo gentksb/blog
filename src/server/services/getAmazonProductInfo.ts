@@ -1,3 +1,5 @@
+import { errorTypeOf, markSpanError, withSpan } from "./tracing"
+
 /** Creators API のレスポンス型（実レスポンスから定義） */
 export interface CreatorsApiItemsResponse {
   errors?: Array<{
@@ -162,10 +164,12 @@ const getAccessToken = async (
   kv: KVNamespace,
   credentialId: string,
   credentialSecret: string,
-  credentialVersion: string
+  credentialVersion: string,
+  span: Span
 ): Promise<string> => {
   const cacheKey = getTokenCacheKey(credentialVersion)
   const cached = await getCachedToken(kv, cacheKey)
+  span.setAttribute("amazon.token.cache_result", cached ? "hit" : "miss")
   if (cached) return cached
 
   const { accessToken, expiresIn } = await fetchAccessToken(
@@ -209,6 +213,11 @@ export class CreatorsApiThrottleError extends Error {
   override name = "CreatorsApiThrottleError"
 }
 
+/** トークンが期限前に無効化されたことを示すエラー。取り直せば回復し得る */
+class CreatorsApiUnauthorizedError extends Error {
+  override name = "CreatorsApiUnauthorizedError"
+}
+
 const isRetryableStatus = (status: number): boolean =>
   status === 429 || status >= 500
 
@@ -221,10 +230,15 @@ const backoffDelayMs = (retry: number): number =>
 
 const fetchItemsWithBackoff = async (
   asin: string,
-  init: RequestInit
+  init: RequestInit,
+  span: Span
 ): Promise<Response> => {
   for (let retry = 0; ; retry++) {
     const response = await fetch(`${API_BASE_URL}/getItems`, init)
+    span.setAttributes({
+      "amazon.retry_count": retry,
+      "http.response.status_code": response.status
+    })
     if (response.ok) {
       if (retry > 0) {
         console.info(
@@ -237,9 +251,11 @@ const fetchItemsWithBackoff = async (
     const errorText = await response.text()
     if (!isRetryableStatus(response.status) || retry === MAX_RETRIES) {
       const message = `Creators API error: ${response.status} ${errorText} (retries: ${retry})`
-      throw response.status === 429
-        ? new CreatorsApiThrottleError(message)
-        : new Error(message)
+      if (response.status === 429) throw new CreatorsApiThrottleError(message)
+      if (response.status === 401) {
+        throw new CreatorsApiUnauthorizedError(message)
+      }
+      throw new Error(message)
     }
 
     const delayMs = backoffDelayMs(retry)
@@ -250,17 +266,11 @@ const fetchItemsWithBackoff = async (
   }
 }
 
-export const getAmazonProductInfo = async (
+const requestProductInfo = async (
   asin: string,
-  config: CreatorsApiConfig
+  config: CreatorsApiConfig,
+  span: Span
 ): Promise<CreatorsApiItemsResponse> => {
-  const token = await getAccessToken(
-    config.kv,
-    config.credentialId,
-    config.credentialSecret,
-    config.credentialVersion
-  )
-
   const requestBody = {
     itemIds: [asin],
     itemIdType: "ASIN",
@@ -279,15 +289,38 @@ export const getAmazonProductInfo = async (
     partnerTag: config.partnerTag
   }
 
-  const response = await fetchItemsWithBackoff(asin, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      "x-marketplace": config.marketplace
-    },
-    body: JSON.stringify(requestBody)
-  })
+  const requestItems = async (): Promise<Response> => {
+    const token = await getAccessToken(
+      config.kv,
+      config.credentialId,
+      config.credentialSecret,
+      config.credentialVersion,
+      span
+    )
+    return fetchItemsWithBackoff(
+      asin,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "x-marketplace": config.marketplace
+        },
+        body: JSON.stringify(requestBody)
+      },
+      span
+    )
+  }
+
+  let response: Response
+  try {
+    response = await requestItems()
+  } catch (error) {
+    if (!(error instanceof CreatorsApiUnauthorizedError)) throw error
+    span.setAttribute("amazon.token.rejected", true)
+    await config.kv.delete(getTokenCacheKey(config.credentialVersion))
+    response = await requestItems()
+  }
 
   const responseBody = await response.json<CreatorsApiItemsResponse>()
 
@@ -300,3 +333,22 @@ export const getAmazonProductInfo = async (
 
   return responseBody
 }
+
+export const getAmazonProductInfo = (
+  asin: string,
+  config: CreatorsApiConfig
+): Promise<CreatorsApiItemsResponse> =>
+  withSpan("amazon.get_product", async (span) => {
+    span.setAttribute("amazon.asin", asin)
+    try {
+      const response = await requestProductInfo(asin, config, span)
+      // HTTP 200 で返る失敗は、自動計測の fetch スパンでは成功と区別できない
+      if (describeItemsResponseError(response)) {
+        markSpanError(span, response.errors?.[0]?.code ?? "NoItems")
+      }
+      return response
+    } catch (error) {
+      markSpanError(span, errorTypeOf(error))
+      throw error
+    }
+  })

@@ -1,16 +1,20 @@
 import { sanitizeUrl } from "@braintree/sanitize-url"
 import type { OgpData } from "@type/ogpData-type"
+import { decodeHtmlEntities } from "../../lib/decodeHtmlEntities"
 import { parseRetryAfter } from "../domain/ogpFailurePolicy"
 import {
   buildProductPrice,
   extractPriceFromJsonLd
 } from "../domain/productPrice"
+import { errorTypeOf, markSpanError, withSpan } from "./tracing"
 
 export const getOgpMetaData = async (queryUrl: string, _env: Env) => {
   const decodedUrl = decodeURIComponent(queryUrl)
   const safeUrl = sanitizeUrl(decodedUrl)
 
-  const responseBody = await parseOgpTags(safeUrl)
+  const responseBody = await withSpan("ogp.fetch", (span) =>
+    parseOgpTags(safeUrl, span)
+  )
 
   return responseBody
 }
@@ -29,7 +33,19 @@ const OGP_FETCH_HEADERS = {
   "Accept-Language": "ja,en;q=0.8"
 }
 
-const parseOgpTags = async (href: string): Promise<OgpData> => {
+// HTMLRewriter は属性値もテキストも文字参照を復号せずに返す
+const contentOf = (element: Element): string | undefined => {
+  const content = element.getAttribute("content")
+  return content === null ? undefined : decodeHtmlEntities(content)
+}
+
+const toAbsoluteUrl = (
+  url: string | undefined,
+  base: string
+): string | undefined =>
+  url && URL.canParse(url, base) ? new URL(url, base).href : url
+
+const parseOgpTags = async (href: string, span: Span): Promise<OgpData> => {
   const startedAt = Date.now()
   const result: OgpData = {
     ogpTitle: undefined,
@@ -41,13 +57,17 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
   }
 
   try {
+    span.setAttribute("ogp.host", new URL(href).hostname)
     // global_fetch_strictly_publicフラグにより統一されたfetchを使用
     const httpResponse = await fetch(href, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: OGP_FETCH_HEADERS
     })
 
+    span.setAttribute("http.response.status_code", httpResponse.status)
+
     if (!httpResponse.ok) {
+      markSpanError(span, String(httpResponse.status))
       const retryAfterSeconds = parseRetryAfter(
         httpResponse.headers.get("retry-after"),
         Date.now()
@@ -77,16 +97,19 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
       element(element) {
         switch (element.getAttribute("property")) {
           case "og:title":
-            result.ogpTitle = element.getAttribute("content") ?? undefined
+            result.ogpTitle = contentOf(element)
             break
           case "og:description":
-            result.ogpDescription = element.getAttribute("content") ?? undefined
+            result.ogpDescription = contentOf(element)
             break
           case "og:image":
-            result.ogpImageUrl = element.getAttribute("content") ?? undefined
+            result.ogpImageUrl = toAbsoluteUrl(
+              contentOf(element),
+              httpResponse.url || href
+            )
             break
           case "og:site_name":
-            result.ogpSiteName = element.getAttribute("content") ?? undefined
+            result.ogpSiteName = contentOf(element)
             break
           // EC サイトが出力する OGP 拡張の価格メタタグ（Shopify 等）
           case "product:price:amount":
@@ -104,7 +127,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
           element.getAttribute("name") === "description" &&
           !result.ogpDescription
         ) {
-          result.ogpDescription = element.getAttribute("content") ?? undefined
+          result.ogpDescription = contentOf(element)
         }
       }
     })
@@ -114,7 +137,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
         titleBuffer += text.text
         if (text.lastInTextNode) {
           if (!result.ogpTitle) {
-            result.ogpTitle = titleBuffer
+            result.ogpTitle = decodeHtmlEntities(titleBuffer)
           }
           titleBuffer = ""
         }
@@ -142,8 +165,8 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
       }
     })
 
-    await rewriter.transform(httpResponse).arrayBuffer()
-    // transformではなく抽出だが、一度Streamを動かさないと機能しないため、arrayBuffer()を使っている
+    // Streamを最後まで動かさないとハンドラーが呼ばれない。変換後の本文は使わないため、溜めずに読み捨てる
+    await rewriter.transform(httpResponse).body?.pipeTo(new WritableStream())
 
     // JSON-LD (schema.org Product) から価格が取れなかった場合のみ価格メタタグにフォールバック
     if (!result.productPrice) {
@@ -155,6 +178,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
 
     return result
   } catch (error) {
+    markSpanError(span, errorTypeOf(error))
     const message = error instanceof Error ? error.message : String(error)
     return {
       ok: false,

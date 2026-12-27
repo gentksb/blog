@@ -75,9 +75,22 @@ test("MDXコンポーネントとHTMLタグを除去する", () => {
 })
 
 test("タグではない不等号と識別子の下線を壊さない", () => {
-  expect(extractDescription("3<4 は真。DSC_1500.jpg を参照。")).toBe(
-    "3<4 は真。DSC_1500.jpg を参照。"
-  )
+  const source = "3<4 かつ 5>2。2022_cx_tire.jpg を参照。"
+  expect(extractDescription(source)).toBe(source)
+})
+
+test("バックスラッシュ・空白の式・参照リンク・文字参照を平文にする", () => {
+  const source = [
+    "1行目\\",
+    '\\*注記{" "}[参照][1]は What&#8217;s &mdash; これ'
+  ].join("\n")
+  expect(extractDescription(source)).toBe("1行目 *注記 参照は What’s — これ")
+})
+
+// 行頭の > を引用として先に消すと、開始タグが閉じずに残る
+test("複数行の iframe タグを除去する", () => {
+  const source = '<iframe\n  src="https://example.com/"\n></iframe>\n\n本文'
+  expect(extractDescription(source)).toBe("本文")
 })
 
 // タグ除去の [^<>] が [^>] だと、本文の < から後続タグの /> までを一括で飲み込む
@@ -107,7 +120,11 @@ const residualPatterns = [
   { name: "コンテナディレクティブ", pattern: /:::/ },
   { name: "箇条書き", pattern: /(^|\s)- / },
   { name: "強調", pattern: /\*\*/ },
-  { name: "タグ", pattern: /<\/?[A-Za-z]/ }
+  { name: "タグ", pattern: /<\/?[A-Za-z]/ },
+  { name: "バックスラッシュ", pattern: /\\/ },
+  { name: "空白の式", pattern: /\{\s*["']/ },
+  { name: "参照リンク", pattern: /\]\[/ },
+  { name: "文字参照", pattern: /&#?\w+;/ }
 ]
 
 test.each(residualPatterns)(

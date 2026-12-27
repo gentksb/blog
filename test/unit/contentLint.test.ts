@@ -1,6 +1,8 @@
 import { expect, test } from "vitest"
 import { DIRECTIVES, isDirectiveName } from "../../src/lib/directives"
 import { postToMarkdown } from "../../src/lib/postToMarkdown"
+import { featuredGroups } from "../../src/config"
+import { isValidAsin, isValidUrl } from "../../src/server/domain/validators"
 import {
   allMdxSources,
   postMdxSources,
@@ -59,4 +61,46 @@ test("PositiveBox / NegativeBox がMDXでJSX記法として書かれていない
       .map((name) => `${path}: <${name}>`)
   )
   expect(offenders).toEqual([])
+})
+
+// 両コンポーネントは server:defer のため、値の誤りはビルドで検出されず閲覧時に初めて例外になる
+test.each([
+  { component: "Amzn", attribute: "asin", isValid: isValidAsin },
+  { component: "LinkCard", attribute: "url", isValid: isValidUrl }
+])(
+  "全MDXの <$component> の $attribute が有効な値で、二重引用符で書かれている",
+  ({ component, attribute, isValid }) => {
+    const tags = Object.entries(allMdxSources).flatMap(([path, source]) =>
+      [
+        ...stripCodeFences(source).matchAll(
+          new RegExp(`<${component}\\s[^>]*>`, "g")
+        )
+      ].map(([tag]) => ({ path, tag }))
+    )
+    expect(tags.length).toBeGreaterThan(0)
+
+    const offenders = tags
+      .filter(({ tag }) => {
+        const value = tag.match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1]
+        return value === undefined || !isValid(value)
+      })
+      .map(({ path, tag }) => `${path}: ${tag}`)
+    expect(offenders).toEqual([])
+  }
+)
+
+// 存在しない slug はビルドログの警告だけで、トップページと llms.txt から黙って外れる
+test("特集の slug がすべて実在する記事を指す", () => {
+  const slugs = new Set(
+    Object.keys(postMdxSources).map((path) =>
+      path
+        .replace(/^.*\/content\/post\//, "")
+        .replace(/(\/index)?\.mdx$/, "")
+        .toLowerCase()
+    )
+  )
+  const missing = featuredGroups
+    .flatMap((group) => group.slugs)
+    .filter((slug) => !slugs.has(slug))
+  expect(missing).toEqual([])
 })

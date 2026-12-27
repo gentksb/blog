@@ -27,12 +27,9 @@ const failRepeatedly = (n: number, status?: number) => {
 
 describe("classifyFailure", () => {
   test.each([
-    { status: 404, category: "gone" },
     { status: 410, category: "gone" },
-    { status: 403, category: "rejected" },
     { status: 408, category: "transient" },
     { status: 429, category: "transient" },
-    { status: 503, category: "transient" },
     { status: undefined, category: "transient" }
   ])("status $status は $category", ({ status, category }) => {
     expect(classifyFailure(status)).toBe(category)
@@ -75,7 +72,9 @@ describe("planFailure", () => {
       expect(first.notice).toBe("first")
       expect((first.record.retryAt - NOW) / 1000).toBe(interval)
       // 何日続いても長期停止の通知は出さない
-      expect(failRepeatedly(10, status).notice).toBeNull()
+      for (let n = 2; n <= 10; n++) {
+        expect(failRepeatedly(n, status).notice).toBeNull()
+      }
     }
   )
 

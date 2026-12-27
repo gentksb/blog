@@ -17,6 +17,7 @@ const { src, alt } = Astro.props
       formats={["webp"]}
       fallbackFormat="jpeg"
       widths={[450, 900]}
+      width={Math.min(900, src.width)}
       class="mx-auto max-h-[80vh] object-contain"
       {src}
       {alt}

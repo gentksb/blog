@@ -7,6 +7,7 @@ import {
   shouldNotifyFetchError
 } from "../../server/adapters/amazonAdapter"
 import { isValidAsin } from "../../server/domain/validators"
+import { lookupAmazonProduct } from "../../server/services/lookupAmazonProduct"
 import {
   linkCardBadge,
   linkCardFrame,
@@ -61,25 +62,14 @@ if (
   // 通知の完了を待つとカードのレンダリングが止まるため、リクエスト外のタスクとして流す
   const notifyError = (message: string) => {
     Astro.locals.cfContext.waitUntil(
-      adapter.logError(message, fallbackUrl).catch((e) => {
+      adapter.notifyFailure(asin, message, fallbackUrl).catch((e) => {
         console.error(`Slack notification failed for ASIN ${asin}:`, e)
       })
     )
   }
 
   try {
-    // キャッシュ確認 → API取得
-    let data = await adapter.getCached(asin)
-    if (!data) {
-      const result = await adapter.getProductInfo(asin)
-      data = result.data
-      if (result.ok) {
-        await adapter.cacheResult(asin, data)
-      } else {
-        console.warn(`Amzn lookup failed for ASIN ${asin}: ${result.error}`)
-        notifyError(result.error)
-      }
-    }
+    const data = await lookupAmazonProduct(asin, adapter, notifyError)
 
     const product = data.itemsResult?.items?.[0]
     if (product) {

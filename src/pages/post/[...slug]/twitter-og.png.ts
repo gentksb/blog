@@ -20,7 +20,8 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
 
   try {
     const cache = await getOgCache()
-    const cacheKey = url.toString()
+    // 画像は slug だけで決まる。クエリをキーに含めると、クエリ違いのたびに再生成される
+    const cacheKey = `${url.origin}${url.pathname}`
     const cached = await cache.match(cacheKey)
     if (cached) return cached
 

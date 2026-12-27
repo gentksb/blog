@@ -67,7 +67,7 @@ const ogpOriginalImageUrl =
           <ChapterList headings={headings} />
           <div
             data-article-body
-            class="mx-auto prose max-w-[40rem] text-ink md:text-article md:tracking-[0.015em] prose-p:mb-6 prose-p:leading-[1.85] md:prose-p:mb-8 md:prose-p:leading-[2] [&_.twitter-tweet]:mx-auto [&_iframe]:mx-auto [&_iframe]:max-w-full"
+            class="mx-auto prose max-w-[40rem] wrap-break-word text-ink md:text-article md:tracking-[0.015em] prose-p:mb-6 prose-p:leading-[1.85] md:prose-p:mb-8 md:prose-p:leading-[2] [&_.twitter-tweet]:mx-auto [&_iframe]:mx-auto [&_iframe]:max-w-full"
           >
             <slot />
           </div>
@@ -89,7 +89,7 @@ const ogpOriginalImageUrl =
     </div>
 
     <aside class="hidden w-64 shrink-0 xl:block" aria-label="目次">
-      <StickyToc client:load headings={headings} />
+      <StickyToc client:media="(min-width: 80rem)" headings={headings} />
     </aside>
   </div>
   <SectionBar headings={headings} />
