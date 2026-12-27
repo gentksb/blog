@@ -5,7 +5,7 @@ import { postLogToSlack } from "./server/services/postLogToSlack"
 
 const withMarkdownLink = (response: Response, mdPath: string): Response => {
   if (
-    !response.ok ||
+    (!response.ok && response.status !== 304) ||
     !response.headers.get("content-type")?.includes("text/html")
   ) {
     return response
@@ -42,7 +42,14 @@ export default {
           }
           // .md生成に失敗した場合は通常のHTMLにフォールバック
         }
-        return withMarkdownLink(await handle(request, env, ctx), mdPath)
+      }
+      if (url.pathname.startsWith("/post/")) {
+        // アダプタはURL文字列だけでASSETSを呼ぶため、_redirects の301を内部で追い、If-None-Match も落とす。
+        // request をそのまま渡し、301と304をブラウザへ返す
+        const asset = await env.ASSETS.fetch(request)
+        if (asset.status !== 404) {
+          return mdPath ? withMarkdownLink(asset, mdPath) : asset
+        }
       }
     }
     return handle(request, env, ctx)
