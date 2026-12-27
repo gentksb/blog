@@ -6,7 +6,7 @@ import { featuredGroups } from "~/config"
 import { PROFILE, SITE_TITLE, SITE_URL, STOREFRONT_LINKS } from "~/consts"
 
 const SITE_DESCRIPTION_LLMS =
-  "自転車（ロード・シクロクロス・グラベル・MTB）のレビューとレースレポートを中心とした個人ブログ。各記事は URL 末尾の `/` を `.md` に変えると Markdown で取得できます。"
+  "自転車（ロード・シクロクロス・グラベル・MTB）のレビューとレースレポートを中心とした個人ブログ。各記事は URL 末尾の `/` を `.md` に変えると Markdown で取得できます。このブログのコンテンツは、人間によって執筆されており、ファクトチェック、構文エラーなどのチェックもすべて人間のレビューを通しています。"
 
 export function GET() {
   const lines: string[] = [
