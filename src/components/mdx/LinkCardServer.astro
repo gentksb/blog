@@ -6,16 +6,12 @@ import {
   createOgpKVCacheAdapter,
   createOgpSlackLoggerAdapter
 } from "../../server/adapters/ogpAdapter"
-import {
-  type FailureRecord,
-  longTermNoticeSuffix,
-  shouldReuseFailure
-} from "../../server/domain/ogpFailurePolicy"
 import { isValidUrl } from "../../server/domain/validators"
 import {
   buildProductPrice,
   formatProductPrice
 } from "../../server/domain/productPrice"
+import { lookupOgpData } from "../../server/services/lookupOgpData"
 import {
   brandColorText,
   linkCardBadge,
@@ -71,57 +67,9 @@ if (env.OGP_DATASTORE) {
   }
 
   try {
-    // キャッシュ確認
-    const cached = await adapter.getCached(url)
-    const now = Date.now()
-    let ogpData = null
-    let previousFailure: FailureRecord | undefined
+    const ogpData = await lookupOgpData(url, adapter, env, notifyError)
 
-    if (cached && typeof cached === "object") {
-      if (cached.ok || shouldReuseFailure(cached, now)) {
-        ogpData = cached
-      } else if (
-        cached.failCount !== undefined &&
-        cached.firstFailedAt !== undefined &&
-        cached.retryAt !== undefined
-      ) {
-        // 再取得時刻を過ぎた失敗キャッシュ。連続失敗の記録を引き継いで取り直す
-        previousFailure = {
-          status: cached.status,
-          failCount: cached.failCount,
-          firstFailedAt: cached.firstFailedAt,
-          retryAt: cached.retryAt,
-          longTermNotified: cached.longTermNotified
-        }
-      }
-    }
-
-    if (!ogpData) {
-      // キャッシュミス → 取得してキャッシュ保存
-      ogpData = await adapter.getOgpData(url, env)
-      if (ogpData.ok) {
-        await adapter.cacheResult(url, ogpData)
-      } else {
-        const plan = await adapter.cacheFailure(
-          url,
-          ogpData,
-          previousFailure,
-          now
-        )
-        const message = ogpData.error ?? "OGP fetch failed"
-        console.warn(
-          `LinkCard OGP fetch failed for ${url} (failure #${plan.record.failCount}): ${message}`
-        )
-        // 通知は初回と、一時的な失敗が長期化した時の各1回だけ
-        if (plan.notice === "first") {
-          notifyError(message)
-        } else if (plan.notice === "long-term") {
-          notifyError(`${message}\n${longTermNoticeSuffix(plan.record, now)}`)
-        }
-      }
-    }
-
-    if (ogpData && ogpData.ok) {
+    if (ogpData.ok) {
       ogpTitle = ogpData.ogpTitle ?? url
       ogpDescription = ogpData.ogpDescription ?? ""
       ogpSiteName = ogpData.ogpSiteName ?? ""

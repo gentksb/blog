@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers"
 import { ImageResponse, type FontWeight } from "@cf-wasm/og/workerd"
+import { errorTypeOf, markSpanError, withSpan } from "./tracing"
 
 function arrayBufferToBase64(bytes: Uint8Array): string {
   const chunkSize = 8192
@@ -255,10 +256,11 @@ async function createFallbackResponse(coverSrc: string) {
   })
 }
 
-export const ogImage = async (
+const generateOgImage = async (
   title: string,
   coverSrc: string,
-  currentHost?: string
+  currentHost: string | undefined,
+  span: Span
 ): Promise<{ response: Response; fallback: boolean }> => {
   try {
     // 並行してフォントデータ、カバー画像、ロゴ画像を取得
@@ -286,6 +288,7 @@ export const ogImage = async (
       fallback: false
     }
   } catch (error) {
+    markSpanError(span, errorTypeOf(error))
     console.error("OG Image generation failed:", {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
@@ -305,3 +308,14 @@ export const ogImage = async (
     throw error
   }
 }
+
+export const ogImage = (
+  title: string,
+  coverSrc: string,
+  currentHost?: string
+): Promise<{ response: Response; fallback: boolean }> =>
+  withSpan("og_image.generate", async (span) => {
+    const result = await generateOgImage(title, coverSrc, currentHost, span)
+    span.setAttribute("og_image.fallback", result.fallback)
+    return result
+  })
