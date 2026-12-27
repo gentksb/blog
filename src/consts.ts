@@ -1,6 +1,6 @@
 export const SITE_TITLE = "幻想サイクル"
 export const SITE_DESCRIPTION =
-  "全日本出走経験ありME2ライダーによるロード・MTB・CXの機材運用やレビュー、時々レースレポートを書くブログです。このブログのコンテンツは、人間によって執筆されており、ファクトチェック、構文エラーなどのチェックもすべて人間のレビューを通しています。"
+  "全日本出走経験ありME2ライダーによるロード・MTB・CXの機材運用やレビュー、時々レースレポートを書くブログです。このブログのコンテンツは、人間が執筆し、AIが指摘した修正も人間が確認しています。"
 export const SITE_URL = "https://blog.gensobunya.net/"
 export const STOREFRONT_LINKS = [
   {
