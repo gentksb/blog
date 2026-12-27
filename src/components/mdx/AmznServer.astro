@@ -61,7 +61,7 @@ if (
   // 通知の完了を待つとカードのレンダリングが止まるため、リクエスト外のタスクとして流す
   const notifyError = (message: string) => {
     Astro.locals.cfContext.waitUntil(
-      adapter.logError(message, fallbackUrl).catch((e) => {
+      adapter.notifyFailure(asin, message, fallbackUrl).catch((e) => {
         console.error(`Slack notification failed for ASIN ${asin}:`, e)
       })
     )
@@ -76,6 +76,8 @@ if (
       if (result.ok) {
         await adapter.cacheResult(asin, data)
       } else {
+        // 保存しないと、取得できない商品のカードを表示するたびにAPIを呼ぶ
+        await adapter.cacheFailure(asin, data)
         console.warn(`Amzn lookup failed for ASIN ${asin}: ${result.error}`)
         notifyError(result.error)
       }

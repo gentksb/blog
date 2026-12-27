@@ -16,6 +16,7 @@ const itemsData = {
 }
 
 const createAdapter = () => {
+  const logError = vi.fn(async () => {})
   const put = vi.fn(
     async (_key: string, _data: unknown, _ttl?: number): Promise<void> => {}
   )
@@ -28,10 +29,10 @@ const createAdapter = () => {
       partnerTag: "dummy-22",
       marketplace: "www.amazon.co.jp"
     },
-    logger: { logError: async () => {} },
+    logger: { logError },
     kv: env.PAAPI_DATASTORE
   })
-  return { adapter, put }
+  return { adapter, put, logError }
 }
 
 afterEach(async () => {
@@ -93,6 +94,61 @@ describe("getProductInfo", () => {
     const result = await createAdapter().adapter.getProductInfo("B000000000")
 
     expect(result.ok).toBe(ok)
+  })
+})
+
+test("取得できない商品は1時間だけ保存する", async () => {
+  const { adapter, put } = createAdapter()
+  const data = { itemsResult: { items: [] } }
+
+  await adapter.cacheFailure("B000000000", data)
+
+  expect(put).toHaveBeenCalledWith("B000000000", data, HOUR)
+})
+
+describe("notifyFailure", () => {
+  afterEach(async () => {
+    const { keys } = await env.PAAPI_DATASTORE.list({
+      prefix: "_amazon_notice_"
+    })
+    await Promise.all(keys.map(({ name }) => env.PAAPI_DATASTORE.delete(name)))
+  })
+
+  test("商品ごとの失敗は、同じ商品なら1回だけ通知する", async () => {
+    const { adapter, logError } = createAdapter()
+    const message = "Creators API returned no items"
+
+    await adapter.notifyFailure("B000000000", message, "url")
+    await adapter.notifyFailure("B000000000", message, "url")
+    await adapter.notifyFailure("B000000001", message, "url")
+
+    expect(logError).toHaveBeenCalledTimes(2)
+    const { keys } = await env.PAAPI_DATASTORE.list({
+      prefix: "_amazon_notice_"
+    })
+    expect(keys.every(({ expiration }) => expiration)).toBe(true)
+  })
+
+  test("HTTPエラーは商品が違っても同じステータスなら1回だけ通知する", async () => {
+    const { adapter, logError } = createAdapter()
+
+    await adapter.notifyFailure(
+      "B000000000",
+      "Creators API error: 403 a",
+      "url"
+    )
+    await adapter.notifyFailure(
+      "B000000001",
+      "Creators API error: 403 b",
+      "url"
+    )
+    await adapter.notifyFailure(
+      "B000000001",
+      "Creators API error: 500 b",
+      "url"
+    )
+
+    expect(logError).toHaveBeenCalledTimes(2)
   })
 })
 

@@ -158,8 +158,8 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
       }
     })
 
-    await rewriter.transform(httpResponse).arrayBuffer()
-    // transformではなく抽出だが、一度Streamを動かさないと機能しないため、arrayBuffer()を使っている
+    // Streamを最後まで動かさないとハンドラーが呼ばれない。変換後の本文は使わないため、溜めずに読み捨てる
+    await rewriter.transform(httpResponse).body?.pipeTo(new WritableStream())
 
     // JSON-LD (schema.org Product) から価格が取れなかった場合のみ価格メタタグにフォールバック
     if (!result.productPrice) {
