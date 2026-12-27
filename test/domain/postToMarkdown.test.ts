@@ -21,6 +21,8 @@ test("frontmatter が正しく出力される", () => {
   expect(result).toContain(
     "url: https://blog.gensobunya.net/post/2013/12/jetfly-tl/"
   )
+  expect(result).toContain("author: Gen")
+  expect(result).not.toContain("updated:")
 })
 
 test('title の " はエスケープされる', () => {
@@ -62,16 +64,6 @@ test("行頭 import 文が除去される", () => {
 })
 
 // === ルール3: Amzn → Amazon リンク ===
-
-test("<Amzn asin='XXXX' /> が Amazon リンクに変換される（partnerTag あり）", () => {
-  const result = postToMarkdown({
-    ...BASE_INPUT,
-    body: '<Amzn asin="B0044BG93S" />'
-  })
-  expect(result).toContain(
-    "[Amazonで見る (ASIN: B0044BG93S)](https://www.amazon.co.jp/dp/B0044BG93S?tag=mytag-22)"
-  )
-})
 
 test("<Amzn /> partnerTag が空なら ?tag= なし", () => {
   const result = postToMarkdown({
@@ -153,7 +145,6 @@ test.each([
     "名前直後の付随要素（属性・ラベル・余分なテキスト）",
     ":::positive[見出し]{.tight} foo\n本文\n:::"
   ],
-  ["字下げ", "  :::positive\n  本文\n  :::"],
   ["終了行のみ字下げ", ":::positive\n本文\n  :::"],
   ["終了行の余分なテキスト", ":::positive\n本文\n::: end"],
   ["本文が空", ":::positive\n:::"]
@@ -171,14 +162,6 @@ test("字下げされたブロックの本文は共通の字下げを除去し�
 })
 
 // === ルール7: 相対パス画像 ===
-
-test("相対パス画像 ![alt](./foo.jpg) が除去される", () => {
-  const result = postToMarkdown({
-    ...BASE_INPUT,
-    body: "![自転車](./DSC_1455.jpg)"
-  })
-  expect(result).not.toContain("DSC_1455.jpg")
-})
 
 test("絶対URL画像は残る", () => {
   const body =
@@ -214,7 +197,7 @@ test("連続3行以上の空行が2行（空行1つ）に圧縮される", () =>
 // フェンス外の <Amzn> / 相対パス画像が変換され、フェンス内の同じ記法は素通りすること
 test("コードフェンス外は変換される、フェンス内は変換されない（混在）", () => {
   const body =
-    '<Amzn asin="B0044BG93S" />\n\n```\n<Amzn asin="SKIPME" />\n![](./keep.jpg)\n:::positive\n良い点\n:::\n```\n\n![](./img.jpg)'
+    '<Amzn asin="B0044BG93S" />\n\n```\n<Amzn asin="SKIPME" />\n![](./keep.jpg)\n:::positive\n良い点\n:::\n```\n\n![自転車](./img.jpg)'
   const result = postToMarkdown({ ...BASE_INPUT, body })
   expect(result).toContain("Amazonで見る (ASIN: B0044BG93S)")
   expect(result).toContain('<Amzn asin="SKIPME" />')
@@ -226,19 +209,6 @@ test("コードフェンス外は変換される、フェンス内は変換さ�
 
 // === 更新日・関連記事 ===
 
-test("updated があると frontmatter に updated を出力し、なければ出力しない", () => {
-  expect(
-    postToMarkdown({
-      ...BASE_INPUT,
-      body: "本文",
-      updated: new Date("2014-01-05")
-    })
-  ).toContain("updated: 2014-01-05")
-  expect(postToMarkdown({ ...BASE_INPUT, body: "本文" })).not.toContain(
-    "updated:"
-  )
-})
-
 test("date と updated は日本時間の日付で出力する", () => {
   const result = postToMarkdown({
     ...BASE_INPUT,
@@ -248,12 +218,6 @@ test("date と updated は日本時間の日付で出力する", () => {
   })
   expect(result).toContain("date: 2015-12-29")
   expect(result).toContain("updated: 2016-01-04")
-})
-
-test("frontmatter に author を出力する", () => {
-  expect(postToMarkdown({ ...BASE_INPUT, body: "本文" })).toContain(
-    "author: Gen"
-  )
 })
 
 test("related があると末尾に絶対URLの関連記事リストを出力する", () => {

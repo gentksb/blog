@@ -62,7 +62,7 @@ if (
   // 通知の完了を待つとカードのレンダリングが止まるため、リクエスト外のタスクとして流す
   const notifyError = (message: string) => {
     Astro.locals.cfContext.waitUntil(
-      adapter.logError(message, fallbackUrl).catch((e) => {
+      adapter.notifyFailure(asin, message, fallbackUrl).catch((e) => {
         console.error(`Slack notification failed for ASIN ${asin}:`, e)
       })
     )

@@ -79,17 +79,48 @@ describe("getOgpMetaData", () => {
 <html>
 <head>
   <title>title タグ</title>
-  <meta name="description" content="name description">
   <meta property="og:title" content="og title">
   <meta property="og:description" content="og description">
+  <meta name="description" content="name description">
 </head>
-<body></body>
+<body><svg><title>アイコン</title></svg></body>
 </html>`)
 
     const res = await getOgpMetaData(normalLinkUrl, env)
 
     expect(res.ogpTitle).toBe("og title")
     expect(res.ogpDescription).toBe("og description")
+  })
+
+  test("文字参照を1回だけ復号し、範囲外の数値参照は原文のまま残す", async () => {
+    stubFetch(`<head>
+  <title>A &amp;amp; B &#39;x&#x27; &#99999999999;</title>
+  <meta property="og:description" content="&quot;説明&quot;">
+  <meta property="og:site_name" content="R&amp;D">
+  <meta property="og:image" content="https://example.com/a?x=1&amp;y=2&copy=3">
+</head>`)
+
+    const res = await getOgpMetaData(normalLinkUrl, env)
+
+    expect(res.ogpTitle).toBe("A &amp; B 'x' &#99999999999;")
+    expect(res.ogpDescription).toBe('"説明"')
+    expect(res.ogpSiteName).toBe("R&D")
+    expect(res.ogpImageUrl).toBe("https://example.com/a?x=1&y=2&copy=3")
+  })
+
+  test.each([
+    ["/img/a.jpg", "https://example.com/img/a.jpg"],
+    ["//cdn.example.com/a.jpg", "https://cdn.example.com/a.jpg"],
+    // 空文字をページ自身のURLにすると壊れた画像が表示される
+    ["", ""],
+    ["http://", "http://"]
+  ])("og:image %j は %j になる", async (content, expected) => {
+    stubFetch(`<meta property="og:image" content="${content}">`)
+
+    const res = await getOgpMetaData("https://example.com/post/", env)
+
+    expect(res.ok).toBe(true)
+    expect(res.ogpImageUrl).toBe(expected)
   })
 
   // status はネガティブキャッシュの TTL 判定に使われる
@@ -137,6 +168,7 @@ describe("getOgpMetaData", () => {
 <head>
   <meta property="product:price:amount" content="9999">
   <meta property="product:price:currency" content="JPY">
+  <script type="application/ld+json">{ "@type": "BreadcrumbList" }</script>
   <script type="application/ld+json">
   {
     "@type": "Product",
@@ -157,7 +189,7 @@ describe("getOgpMetaData", () => {
 <html>
 <head>
   <meta property="og:title" content="og title">
-  <script type="application/ld+json">{broken json</script>
+  <script type="application/ld+json">{"@type": "Product", broken</script>
 </head>
 <body></body>
 </html>`)

@@ -126,3 +126,57 @@ describe("getAmazonProductInfo の再試行", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("アクセストークンのキャッシュ", () => {
+  const fetchWithToken = (validTokens: string[]) => {
+    let issued = 0
+    return vi.fn(async (url: string, init: RequestInit) => {
+      if (!url.endsWith("/getItems")) {
+        issued += 1
+        return Response.json({
+          access_token: `token${issued}`,
+          expires_in: 3600
+        })
+      }
+      const token = new Headers(init.headers)
+        .get("authorization")
+        ?.replace("Bearer ", "")
+      return validTokens.includes(token ?? "")
+        ? itemsResponse()
+        : new Response("unauthorized", { status: 401 })
+    })
+  }
+  const tokenCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.filter(([url]) => !String(url).endsWith("/getItems"))
+
+  test("2回目の商品取得ではトークンを取り直さない", async () => {
+    const fetchMock = fetchWithToken(["token1"])
+    vi.stubGlobal("fetch", fetchMock)
+
+    await getAmazonProductInfo("B000000000", config)
+    await getAmazonProductInfo("B000000000", config)
+
+    expect(tokenCalls(fetchMock)).toHaveLength(1)
+  })
+
+  test("保存済みトークンが401になったら取り直して1回だけやり直す", async () => {
+    const fetchMock = fetchWithToken(["token2"])
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = await getAmazonProductInfo("B000000000", config)
+
+    expect(res.itemsResult.items[0].asin).toBe("B000000000")
+    expect(tokenCalls(fetchMock)).toHaveLength(2)
+    expect(getItemsCalls(fetchMock)).toHaveLength(2)
+  })
+
+  test("取り直しても401なら失敗する", async () => {
+    const fetchMock = fetchWithToken([])
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(getAmazonProductInfo("B000000000", config)).rejects.toThrow(
+      "Creators API error: 401"
+    )
+    expect(getItemsCalls(fetchMock)).toHaveLength(2)
+  })
+})

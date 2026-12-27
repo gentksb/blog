@@ -214,7 +214,7 @@ describe("amazon.lookup / amazon.get_product", () => {
     ])
   })
 
-  test("HTTP 200 で返る失敗を error として残し、保存せず通知する", async () => {
+  test("HTTP 200 で返る失敗を error として残して通知し、2回目は negative_hit で API を呼ばない", async () => {
     stubApi(
       Response.json({
         errors: [{ code: "ItemNotAccessible", message: "not accessible" }],
@@ -233,7 +233,16 @@ describe("amazon.lookup / amazon.get_product", () => {
       }
     })
     expect(notifyError).toHaveBeenCalledOnce()
-    expect(await env.PAAPI_DATASTORE.get(asin)).toBeNull()
+
+    spans.length = 0
+    await lookup(notifyError)
+    expect(spans).toEqual([
+      {
+        name: "amazon.lookup",
+        attributes: { "amazon.asin": asin, "cache.result": "negative_hit" }
+      }
+    ])
+    expect(notifyError).toHaveBeenCalledOnce()
   })
 
   test("429 が続いた失敗は再試行回数つきで残す", async () => {
@@ -255,6 +264,34 @@ describe("amazon.lookup / amazon.get_product", () => {
         "http.response.status_code": 429,
         "error.type": "CreatorsApiThrottleError"
       }
+    })
+  })
+
+  test("401 で取り直したトークンは amazon.token.rejected に残す", async () => {
+    await env.PAAPI_DATASTORE.put(
+      tokenKey,
+      JSON.stringify({ accessToken: "old", expiresAt: Date.now() + 60_000 })
+    )
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response("expired", { status: 401 }))
+        .mockResolvedValueOnce(
+          Response.json({ access_token: "secret-token", expires_in: 3600 })
+        )
+        .mockResolvedValueOnce(
+          Response.json({ itemsResult: { items: [product] } })
+        )
+    )
+
+    await lookup()
+
+    expect(spans[1].status).toBeUndefined()
+    expect(spans[1].attributes).toMatchObject({
+      "amazon.token.rejected": true,
+      "amazon.token.cache_result": "miss",
+      "http.response.status_code": 200
     })
   })
 

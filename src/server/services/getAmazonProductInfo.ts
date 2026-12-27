@@ -213,6 +213,11 @@ export class CreatorsApiThrottleError extends Error {
   override name = "CreatorsApiThrottleError"
 }
 
+/** トークンが期限前に無効化されたことを示すエラー。取り直せば回復し得る */
+class CreatorsApiUnauthorizedError extends Error {
+  override name = "CreatorsApiUnauthorizedError"
+}
+
 const isRetryableStatus = (status: number): boolean =>
   status === 429 || status >= 500
 
@@ -246,9 +251,11 @@ const fetchItemsWithBackoff = async (
     const errorText = await response.text()
     if (!isRetryableStatus(response.status) || retry === MAX_RETRIES) {
       const message = `Creators API error: ${response.status} ${errorText} (retries: ${retry})`
-      throw response.status === 429
-        ? new CreatorsApiThrottleError(message)
-        : new Error(message)
+      if (response.status === 429) throw new CreatorsApiThrottleError(message)
+      if (response.status === 401) {
+        throw new CreatorsApiUnauthorizedError(message)
+      }
+      throw new Error(message)
     }
 
     const delayMs = backoffDelayMs(retry)
@@ -264,14 +271,6 @@ const requestProductInfo = async (
   config: CreatorsApiConfig,
   span: Span
 ): Promise<CreatorsApiItemsResponse> => {
-  const token = await getAccessToken(
-    config.kv,
-    config.credentialId,
-    config.credentialSecret,
-    config.credentialVersion,
-    span
-  )
-
   const requestBody = {
     itemIds: [asin],
     itemIdType: "ASIN",
@@ -290,19 +289,38 @@ const requestProductInfo = async (
     partnerTag: config.partnerTag
   }
 
-  const response = await fetchItemsWithBackoff(
-    asin,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-        "x-marketplace": config.marketplace
+  const requestItems = async (): Promise<Response> => {
+    const token = await getAccessToken(
+      config.kv,
+      config.credentialId,
+      config.credentialSecret,
+      config.credentialVersion,
+      span
+    )
+    return fetchItemsWithBackoff(
+      asin,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "x-marketplace": config.marketplace
+        },
+        body: JSON.stringify(requestBody)
       },
-      body: JSON.stringify(requestBody)
-    },
-    span
-  )
+      span
+    )
+  }
+
+  let response: Response
+  try {
+    response = await requestItems()
+  } catch (error) {
+    if (!(error instanceof CreatorsApiUnauthorizedError)) throw error
+    span.setAttribute("amazon.token.rejected", true)
+    await config.kv.delete(getTokenCacheKey(config.credentialVersion))
+    response = await requestItems()
+  }
 
   const responseBody = await response.json<CreatorsApiItemsResponse>()
 
