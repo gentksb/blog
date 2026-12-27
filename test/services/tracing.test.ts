@@ -6,6 +6,7 @@ import {
   createKVCacheAdapter
 } from "../../src/server/adapters/amazonAdapter"
 import { createOgpAdapter } from "../../src/server/adapters/ogpAdapter"
+import { CreatorsApiThrottleError } from "../../src/server/services/getAmazonProductInfo"
 import { getOgpMetaData } from "../../src/server/services/getOgpMetaData"
 import { lookupAmazonProduct } from "../../src/server/services/lookupAmazonProduct"
 import { lookupOgpData } from "../../src/server/services/lookupOgpData"
@@ -245,7 +246,7 @@ describe("amazon.lookup / amazon.get_product", () => {
     const throttled = () => new Response("throttled", { status: 429 })
     stubApi(throttled(), throttled(), throttled())
 
-    await expect(lookup()).rejects.toThrow()
+    await expect(lookup()).rejects.toThrow(CreatorsApiThrottleError)
 
     expect(spans[1]).toMatchObject({
       status: "error",
