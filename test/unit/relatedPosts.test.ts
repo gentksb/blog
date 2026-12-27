@@ -8,9 +8,9 @@ const post = (id: string, tags: string[], date: string) => ({
 
 const posts = [
   post("self", ["A", "B"], "2024-01-01"),
+  post("one-tag-old", ["B"], "2021-01-01"),
   post("one-tag-new", ["A"], "2024-06-01"),
   post("two-tags-old", ["A", "B"], "2020-01-01"),
-  post("one-tag-old", ["B"], "2021-01-01"),
   post("unrelated", ["C"], "2024-12-01")
 ]
 

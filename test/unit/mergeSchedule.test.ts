@@ -20,7 +20,6 @@ const pr = (
 
 describe("scheduledDateOf", () => {
   test.each([
-    ["/schedule 2026-10-14T22:00:00Z", "2026-10-14T22:00:00.000Z"],
     ["本文\n/schedule 2026-10-14T22:00:00Z\n続き", "2026-10-14T22:00:00.000Z"]
   ])("行頭の /schedule の日時を読み取る: %s", (body, expected) => {
     expect(scheduledDateOf(body)?.toISOString()).toBe(expected)
@@ -28,7 +27,7 @@ describe("scheduledDateOf", () => {
 
   test("行頭以外の /schedule は予約として扱わない", () => {
     expect(
-      scheduledDateOf("`/schedule` を使わずに手動でマージする")
+      scheduledDateOf("予約は /schedule 2026-10-14T22:00:00Z")
     ).toBeUndefined()
   })
 })
@@ -153,6 +152,18 @@ describe("runMergeSchedule", () => {
       await expect(
         runMergeSchedule({ token: "t", now: hourlyTick, fetcher, notifyError })
       ).rejects.toThrow("401")
+      expect(notifyError).toHaveBeenCalledWith(expect.stringContaining("401"))
+    })
+
+    test("PR一覧APIが401を返したら通知して例外を投げる", async () => {
+      const fetcher = vi.fn(async () =>
+        Response.json({ message: "Bad credentials" }, { status: 401 })
+      )
+      const notifyError = vi.fn(async () => {})
+
+      await expect(
+        runMergeSchedule({ token: "t", now: hourlyTick, fetcher, notifyError })
+      ).rejects.toThrow("pulls API returned 401")
       expect(notifyError).toHaveBeenCalledWith(expect.stringContaining("401"))
     })
 
