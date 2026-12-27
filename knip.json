@@ -12,7 +12,6 @@
   "ignoreDependencies": [
     "tailwindcss",
     "@tailwindcss/typography",
-    "cloudflare",
     "textlint",
     "@textlint/textlint-plugin-markdown",
     "@textlint-ja/textlint-rule-no-filler",
