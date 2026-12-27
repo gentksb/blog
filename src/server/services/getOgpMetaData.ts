@@ -5,12 +5,15 @@ import {
   buildProductPrice,
   extractPriceFromJsonLd
 } from "../domain/productPrice"
+import { errorTypeOf, markSpanError, withSpan } from "./tracing"
 
 export const getOgpMetaData = async (queryUrl: string, _env: Env) => {
   const decodedUrl = decodeURIComponent(queryUrl)
   const safeUrl = sanitizeUrl(decodedUrl)
 
-  const responseBody = await parseOgpTags(safeUrl)
+  const responseBody = await withSpan("ogp.fetch", (span) =>
+    parseOgpTags(safeUrl, span)
+  )
 
   return responseBody
 }
@@ -29,7 +32,7 @@ const OGP_FETCH_HEADERS = {
   "Accept-Language": "ja,en;q=0.8"
 }
 
-const parseOgpTags = async (href: string): Promise<OgpData> => {
+const parseOgpTags = async (href: string, span: Span): Promise<OgpData> => {
   const startedAt = Date.now()
   const result: OgpData = {
     ogpTitle: undefined,
@@ -41,13 +44,17 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
   }
 
   try {
+    span.setAttribute("ogp.host", new URL(href).hostname)
     // global_fetch_strictly_publicフラグにより統一されたfetchを使用
     const httpResponse = await fetch(href, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: OGP_FETCH_HEADERS
     })
 
+    span.setAttribute("http.response.status_code", httpResponse.status)
+
     if (!httpResponse.ok) {
+      markSpanError(span, String(httpResponse.status))
       const retryAfterSeconds = parseRetryAfter(
         httpResponse.headers.get("retry-after"),
         Date.now()
@@ -155,6 +162,7 @@ const parseOgpTags = async (href: string): Promise<OgpData> => {
 
     return result
   } catch (error) {
+    markSpanError(span, errorTypeOf(error))
     const message = error instanceof Error ? error.message : String(error)
     return {
       ok: false,
