@@ -7,6 +7,7 @@ import { defineConfig } from "astro/config"
 import pagefind from "astro-pagefind"
 import tailwindcss from "@tailwindcss/vite"
 
+import { ogImages } from "./src/integrations/ogImages"
 import { mdxAutoImport } from "./src/plugins/mdx-auto-import"
 import { directiveComponentPlugin } from "./src/plugins/satteri-directive-components"
 
@@ -31,6 +32,7 @@ export default defineConfig({
         !page.includes("/search/") && !/\/page\/1\/?$/.test(page)
     }),
     react(),
+    ogImages(),
     pagefind()
   ],
   markdown: {

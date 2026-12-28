@@ -1,3 +1,6 @@
 # 静的配信では src/pages/llms.txt.ts のレスポンスヘッダが使われないため、文字コードをここで指定する
 /llms.txt
   Content-Type: text/plain; charset=utf-8
+
+/post/*/twitter-og.png
+  Cache-Control: public, max-age=604800

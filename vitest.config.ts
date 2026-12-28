@@ -12,6 +12,8 @@ export default defineConfig({
   ],
   test: {
     testTimeout: 15000,
+    // 既定では .css の中身が空になり、?raw で読めない
+    css: { include: [/noto-sans-jp/] },
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@lib": path.resolve(__dirname, "./src/lib"),

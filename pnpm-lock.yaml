@@ -206,9 +206,6 @@ importers:
       '@braintree/sanitize-url':
         specifier: ^7.1.2
         version: 7.1.2
-      '@cf-wasm/og':
-        specifier: ^0.8.1
-        version: 0.8.1(react@19.3.1)
       '@tailwindcss/typography':
         specifier: ^0.5.20
         version: 0.5.20(tailwindcss@4.3.5)
@@ -249,6 +246,9 @@ importers:
       '@cloudflare/vitest-plugin':
         specifier: ^1.13.2
         version: 1.13.2(@types/node@24.19.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@fontsource/noto-sans-jp':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -276,6 +276,12 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
+      satori:
+        specifier: ^0.65.0
+        version: 0.65.0
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@24.19.5)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -578,22 +584,6 @@ packages:
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
     engines: {node: '>=18'}
 
-  '@cf-wasm/og@0.8.1':
-    resolution: {integrity: sha512-/gT3o19cwFk8lH946/kCdGfo04kwGkcFxJQ38c64cuurNRHE3OwgwW4x4Uk36MGE18KTa/XRNSGLvC/xeQmkzA==}
-    peerDependencies:
-      react: '>=16.0'
-    peerDependenciesMeta:
-      react:
-        optional: true
-
-  '@cf-wasm/satori@0.6.0':
-    resolution: {integrity: sha512-6lW9qq5mxgZ2XNc6CqZob9jFD9fC7QVucq0F6hdx+rG3szWGZyl70gd3p++lbafSI+6ztHGf/2BUKtGf11WJlQ==}
-    peerDependencies:
-      react: '>=16.0'
-    peerDependenciesMeta:
-      react:
-        optional: true
-
   '@clack/core@1.6.0':
     resolution: {integrity: sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA==}
     engines: {node: '>= 20.12.0'}
@@ -865,11 +855,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hedgedoc/html-to-react@2.1.1':
-    resolution: {integrity: sha512-jZQYG8XWi7CmhUo5F3YcnDjwlTIaY3PwuCSRgcP01CXEVHz8+dYKtHwaP7Fpu9qMRMoMQSWLgHXIKaGgbch/bA==}
-    engines: {node: '>=12'}
-    peerDependencies:
-      react: '>=16.0'
+  '@fontsource/noto-sans-jp@6.0.0':
+    resolution: {integrity: sha512-lBzmqE1RtFobYYG/YBDA7EdVw77bY704uz20iy0jDpwG75/dllVHIyAcVgd/Tafgcvnz9nRlfAnhSj0AtQBnkA==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3087,9 +3074,6 @@ packages:
   html-void-elements@3.0.0:
     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
 
-  htmlparser2@9.1.0:
-    resolution: {integrity: sha512-5zfg6mHUoaer/97TxnGpxmbR7zJtPwIYFMZ/H5ucTlPZhKvtum05yiPK3Mgai3a0DyVxv7qYqoweaEd2nrYQzQ==}
-
   http-cache-semantics@4.3.0:
     resolution: {integrity: sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==}
 
@@ -5073,19 +5057,6 @@ snapshots:
     dependencies:
       fontkitten: 1.0.3
 
-  '@cf-wasm/og@0.8.1(react@19.3.1)':
-    dependencies:
-      '@cf-wasm/satori': 0.6.0(react@19.3.1)
-      '@hedgedoc/html-to-react': 2.1.1(react@19.3.1)
-    optionalDependencies:
-      react: 19.3.1
-
-  '@cf-wasm/satori@0.6.0(react@19.3.1)':
-    dependencies:
-      satori: 0.65.0
-    optionalDependencies:
-      react: 19.3.1
-
   '@clack/core@1.6.0':
     dependencies:
       fast-string-width: 3.0.2
@@ -5309,12 +5280,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hedgedoc/html-to-react@2.1.1(react@19.3.1)':
-    dependencies:
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-      htmlparser2: 9.1.0
-      react: 19.3.1
+  '@fontsource/noto-sans-jp@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 
@@ -7283,13 +7249,6 @@ snapshots:
 
   html-void-elements@3.0.0: {}
 
-  htmlparser2@9.1.0:
-    dependencies:
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-      domutils: 3.2.2
-      entities: 4.5.0
-
   http-cache-semantics@4.3.0: {}
 
   internal-slot@1.1.0:
@@ -8380,7 +8339,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 24.19.5
-    optional: true
 
   shiki@4.8.2:
     dependencies:
