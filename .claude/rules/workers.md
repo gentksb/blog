@@ -8,6 +8,8 @@ paths:
   - "src/server/**"
   - "src/pages/post/**"
   - "src/lib/postToMarkdown.ts"
+  - "src/integrations/**"
+  - "src/pages/og-images.json.ts"
 ---
 
 # Cloudflare Workers
@@ -23,6 +25,14 @@ paths:
 
 - 無料プランの取り込み上限（1日0.5GB、ログとトレースの合算）を消費するため、fetchやKVを1回ずつ包むだけのスパンは追加しない
 - 自動スパンはfetch先のURL全体とKVのキーを記録する。外部のOpenTelemetry送信先を設定すると、URL自体が秘密であるSlack Webhookも送信されるため、設定前に除外方法を決める
+
+# OG画像
+
+`/post/<slug>/twitter-og.png` はビルド時に `src/integrations/ogImages` が全記事分を書き出す静的ファイルで、Workerでは生成しない。無料プランのCPU上限（1回10ms）に対し、Workerでの生成は1枚約400msかかるため。
+
+- 記事の一覧は `src/pages/og-images.json.ts` が出力し、インテグレーションが読んだあと削除する
+- `pnpm dev` では生成されず404になる。確認は `pnpm build` のあと `pnpm astro preview` で行う
+- フォントは `@fontsource/noto-sans-jp` から読む。題名にフォントにない文字があると `test/unit/ogImageFonts.test.ts` が失敗する
 
 # AIエージェント向け Markdown 配信
 
