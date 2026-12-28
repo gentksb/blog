@@ -23,9 +23,6 @@ knip のプラグインが追加する entry もある。Astro プラグイン�
 
 ## ignoreDependencies
 
-- `cloudflare`:
-  `import { env } from "cloudflare:workers"` を knip が `cloudflare` パッケージへの参照と解釈する。実体は Workers ランタイム組み込みで package.json には存在しない。除外を外すと Unlisted dependencies として複数ファイル分報告される
-
 - `tailwindcss`, `@tailwindcss/typography`:
   Tailwind v4 では `src/styles/global.css` の `@import "tailwindcss"` と `@plugin "@tailwindcss/typography"` で参照する。CSS ファイル内の参照を knip が追跡できない
 
